@@ -15,3 +15,21 @@ variable "domain_name" {
   type        = string
   default     = "nordvik-coffee.click"
 }
+
+variable "rds_start_schedule" {
+  description = "Cron expression for RDS start time (UTC). Default: 8 AM UTC (9 AM CET) Mon-Fri"
+  type        = string
+  default     = "cron(0 8 ? * MON-FRI *)"
+}
+
+variable "rds_stop_schedule" {
+  description = "Cron expression for RDS stop time (UTC). Default: 8 PM UTC (9 PM CET) Mon-Fri"
+  type        = string
+  default     = "cron(0 20 ? * MON-FRI *)"
+}
+
+variable "rds_scheduler_enabled" {
+  description = "Enable automatic RDS start/stop scheduling"
+  type        = bool
+  default     = true
+}

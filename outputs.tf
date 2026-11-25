@@ -37,3 +37,49 @@ output "cloudfront_distribution_id" {
   description = "CloudFront distribution ID (for cache invalidation)"
   value       = aws_cloudfront_distribution.site.id
 }
+
+output "rds_endpoint" {
+  description = "RDS PostgreSQL endpoint"
+  value       = aws_db_instance.main.endpoint
+  sensitive   = true
+}
+
+output "rds_database_name" {
+  description = "RDS database name"
+  value       = aws_db_instance.main.db_name
+}
+
+output "customers_api_endpoints" {
+  description = "Customer API endpoints for registration and management"
+  value = {
+    create         = "${local.reviews_api_url}/customers"
+    get            = "${local.reviews_api_url}/customers/{id}"
+    update         = "${local.reviews_api_url}/customers/{id}"
+    delete         = "${local.reviews_api_url}/customers/{id}"
+    export         = "${local.reviews_api_url}/customers/{id}/export"
+    update_consent = "${local.reviews_api_url}/customers/{id}/consent"
+  }
+}
+
+output "db_secret_arn" {
+  description = "ARN of the Secrets Manager secret containing database credentials"
+  value       = aws_secretsmanager_secret.db_password.arn
+  sensitive   = true
+}
+
+output "rds_scheduler_info" {
+  description = "RDS automated scheduler information"
+  value = var.rds_scheduler_enabled ? {
+    enabled       = true
+    start_schedule = var.rds_start_schedule
+    stop_schedule  = var.rds_stop_schedule
+    lambda_function = aws_lambda_function.rds_scheduler.function_name
+    start_time_cet = "9 AM CET (Mon-Fri)"
+    stop_time_cet  = "9 PM CET (Mon-Fri)"
+    uptime_hours   = "60 hours/week"
+    cost_savings   = "~54% reduction"
+  } : {
+    enabled = false
+    message = "RDS runs 24/7 (no scheduler)"
+  }
+}

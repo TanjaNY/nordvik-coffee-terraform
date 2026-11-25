@@ -1,0 +1,361 @@
+import json
+import os
+import boto3
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from datetime import datetime, timedelta
+import uuid
+import re
+
+# AWS clients
+secrets_client = boto3.client('secretsmanager')
+
+# Cache database connection
+db_connection = None
+db_secret = None
+
+def get_db_secret():
+    """Get database credentials from Secrets Manager"""
+    global db_secret
+    if db_secret is None:
+        secret_arn = os.environ['DB_SECRET_ARN']
+        response = secrets_client.get_secret_value(SecretId=secret_arn)
+        db_secret = json.loads(response['SecretString'])
+    return db_secret
+
+def get_db_connection():
+    """Get or create database connection"""
+    global db_connection
+    if db_connection is None or db_connection.closed:
+        secret = get_db_secret()
+        db_connection = psycopg2.connect(
+            host=secret['host'],
+            port=secret['port'],
+            database=secret['dbname'],
+            user=secret['username'],
+            password=secret['password'],
+            sslmode='require',
+            connect_timeout=10
+        )
+    return db_connection
+
+def _response(status_code, body_obj):
+    """Standard API response"""
+    return {
+        "statusCode": status_code,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*"
+        },
+        "body": json.dumps(body_obj, default=str)
+    }
+
+def validate_email(email):
+    """Validate email format"""
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+
+def log_audit(cursor, customer_id, action, details=None):
+    """Log action for GDPR audit trail"""
+    cursor.execute("""
+        INSERT INTO audit_logs (customer_id, action, performed_by, details)
+        VALUES (%s, %s, %s, %s)
+    """, [customer_id, action, 'customer', json.dumps(details) if details else None])
+
+def handle_create_customer(body):
+    """POST /customers - Create new customer"""
+    try:
+        # Validate required fields
+        email = body.get('email', '').strip().lower()
+        if not email or not validate_email(email):
+            return _response(400, {"error": "Valid email is required"})
+        
+        first_name = body.get('firstName', '').strip()
+        last_name = body.get('lastName', '').strip()
+        
+        if not first_name or not last_name:
+            return _response(400, {"error": "First name and last name are required"})
+        
+        # GDPR: Consent fields
+        consent_marketing = body.get('consentMarketing', False)
+        consent_analytics = body.get('consentAnalytics', False)
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Check if email already exists
+        cursor.execute("SELECT customer_id FROM customers WHERE email = %s AND deleted_at IS NULL", [email])
+        if cursor.fetchone():
+            return _response(409, {"error": "Email already registered"})
+        
+        # Create customer
+        customer_id = str(uuid.uuid4())
+        data_retention_expires_at = datetime.utcnow() + timedelta(days=730)  # 2 years GDPR retention
+        
+        cursor.execute("""
+            INSERT INTO customers (
+                customer_id, email, first_name, last_name,
+                phone, address_line1, city, postal_code, country,
+                consent_marketing, consent_analytics, consent_date,
+                data_retention_expires_at
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s)
+        """, [
+            customer_id, email, first_name, last_name,
+            body.get('phone'), body.get('address'), body.get('city'),
+            body.get('postalCode'), body.get('country', 'DE'),
+            consent_marketing, consent_analytics,
+            data_retention_expires_at
+        ])
+        
+        log_audit(cursor, customer_id, 'CREATE', {'email': email})
+        conn.commit()
+        
+        return _response(201, {
+            "customerId": customer_id,
+            "email": email,
+            "message": "Customer registered successfully"
+        })
+        
+    except Exception as e:
+        print(f"Error creating customer: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def handle_get_customer(customer_id):
+    """GET /customers/{id} - Get customer data"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        cursor.execute("""
+            SELECT customer_id, email, first_name, last_name, phone,
+                   address_line1, city, postal_code, country,
+                   consent_marketing, consent_analytics, consent_date,
+                   created_at, updated_at
+            FROM customers
+            WHERE customer_id = %s AND deleted_at IS NULL
+        """, [customer_id])
+        
+        customer = cursor.fetchone()
+        if not customer:
+            return _response(404, {"error": "Customer not found"})
+        
+        log_audit(cursor, customer_id, 'READ', None)
+        conn.commit()
+        
+        return _response(200, dict(customer))
+        
+    except Exception as e:
+        print(f"Error getting customer: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def handle_update_customer(customer_id, body):
+    """PUT /customers/{id} - Update customer data"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Check customer exists
+        cursor.execute("SELECT customer_id FROM customers WHERE customer_id = %s AND deleted_at IS NULL", [customer_id])
+        if not cursor.fetchone():
+            return _response(404, {"error": "Customer not found"})
+        
+        # Build update query dynamically
+        updates = []
+        params = []
+        
+        if 'firstName' in body:
+            updates.append("first_name = %s")
+            params.append(body['firstName'])
+        if 'lastName' in body:
+            updates.append("last_name = %s")
+            params.append(body['lastName'])
+        if 'phone' in body:
+            updates.append("phone = %s")
+            params.append(body['phone'])
+        if 'address' in body:
+            updates.append("address_line1 = %s")
+            params.append(body['address'])
+        if 'city' in body:
+            updates.append("city = %s")
+            params.append(body['city'])
+        if 'postalCode' in body:
+            updates.append("postal_code = %s")
+            params.append(body['postalCode'])
+        
+        if not updates:
+            return _response(400, {"error": "No fields to update"})
+        
+        params.append(customer_id)
+        query = f"UPDATE customers SET {', '.join(updates)} WHERE customer_id = %s"
+        cursor.execute(query, params)
+        
+        log_audit(cursor, customer_id, 'UPDATE', {'fields': list(body.keys())})
+        conn.commit()
+        
+        return _response(200, {"message": "Customer updated successfully"})
+        
+    except Exception as e:
+        print(f"Error updating customer: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def handle_delete_customer(customer_id):
+    """DELETE /customers/{id} - GDPR Right to Erasure (soft delete + anonymize)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Anonymize personal data
+        cursor.execute("""
+            UPDATE customers
+            SET email = CONCAT('deleted_', customer_id, '@anonymized.local'),
+                first_name = 'DELETED',
+                last_name = 'DELETED',
+                phone = NULL,
+                address_line1 = NULL,
+                city = NULL,
+                postal_code = NULL,
+                anonymized = TRUE,
+                deleted_at = NOW()
+            WHERE customer_id = %s AND deleted_at IS NULL
+        """, [customer_id])
+        
+        if cursor.rowcount == 0:
+            return _response(404, {"error": "Customer not found or already deleted"})
+        
+        log_audit(cursor, customer_id, 'DELETE', {'reason': 'GDPR erasure request'})
+        conn.commit()
+        
+        return _response(200, {"message": "Customer data deleted successfully"})
+        
+    except Exception as e:
+        print(f"Error deleting customer: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def handle_export_customer(customer_id):
+    """POST /customers/{id}/export - GDPR Right to Access (data export)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        # Get customer data
+        cursor.execute("""
+            SELECT * FROM customers
+            WHERE customer_id = %s AND deleted_at IS NULL
+        """, [customer_id])
+        customer = cursor.fetchone()
+        
+        if not customer:
+            return _response(404, {"error": "Customer not found"})
+        
+        # Get audit logs
+        cursor.execute("""
+            SELECT action, performed_by, details, timestamp
+            FROM audit_logs
+            WHERE customer_id = %s
+            ORDER BY timestamp DESC
+        """, [customer_id])
+        audit_logs = cursor.fetchall()
+        
+        export_data = {
+            "exportDate": datetime.utcnow().isoformat(),
+            "personalData": dict(customer),
+            "auditHistory": [dict(log) for log in audit_logs],
+            "gdprNotice": "This export contains all personal data we hold about you."
+        }
+        
+        log_audit(cursor, customer_id, 'EXPORT', None)
+        conn.commit()
+        
+        return _response(200, export_data)
+        
+    except Exception as e:
+        print(f"Error exporting customer data: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def handle_update_consent(customer_id, body):
+    """PUT /customers/{id}/consent - Update consent preferences"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(cursor_factory=RealDictCursor)
+        
+        consent_marketing = body.get('consentMarketing')
+        consent_analytics = body.get('consentAnalytics')
+        
+        updates = []
+        params = []
+        
+        if consent_marketing is not None:
+            updates.append("consent_marketing = %s")
+            params.append(consent_marketing)
+        if consent_analytics is not None:
+            updates.append("consent_analytics = %s")
+            params.append(consent_analytics)
+        
+        if not updates:
+            return _response(400, {"error": "No consent fields provided"})
+        
+        updates.append("consent_date = NOW()")
+        params.append(customer_id)
+        
+        query = f"UPDATE customers SET {', '.join(updates)} WHERE customer_id = %s AND deleted_at IS NULL"
+        cursor.execute(query, params)
+        
+        if cursor.rowcount == 0:
+            return _response(404, {"error": "Customer not found"})
+        
+        log_audit(cursor, customer_id, 'CONSENT_CHANGE', body)
+        conn.commit()
+        
+        return _response(200, {"message": "Consent preferences updated"})
+        
+    except Exception as e:
+        print(f"Error updating consent: {e}")
+        return _response(500, {"error": "Internal server error"})
+    finally:
+        if 'cursor' in locals():
+            cursor.close()
+
+def lambda_handler(event, context):
+    """Main Lambda handler"""
+    try:
+        http_method = event.get('requestContext', {}).get('http', {}).get('method', 'GET')
+        path = event.get('requestContext', {}).get('http', {}).get('path', '')
+        path_params = event.get('pathParameters', {})
+        body = json.loads(event.get('body', '{}')) if event.get('body') else {}
+        
+        customer_id = path_params.get('id')
+        
+        # Route to appropriate handler
+        if http_method == 'POST' and path == '/customers':
+            return handle_create_customer(body)
+        elif http_method == 'GET' and customer_id:
+            return handle_get_customer(customer_id)
+        elif http_method == 'PUT' and customer_id and 'consent' in path:
+            return handle_update_consent(customer_id, body)
+        elif http_method == 'PUT' and customer_id:
+            return handle_update_customer(customer_id, body)
+        elif http_method == 'DELETE' and customer_id:
+            return handle_delete_customer(customer_id)
+        elif http_method == 'POST' and 'export' in path:
+            return handle_export_customer(customer_id)
+        else:
+            return _response(404, {"error": "Not found"})
+            
+    except Exception as e:
+        print(f"Unhandled error: {e}")
+        return _response(500, {"error": "Internal server error"})

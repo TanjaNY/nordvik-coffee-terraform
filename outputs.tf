@@ -83,3 +83,13 @@ output "rds_scheduler_info" {
     message = "RDS runs 24/7 (no scheduler)"
   }
 }
+
+output "admin_api_endpoints" {
+  description = "Admin API endpoints for database management"
+  value = {
+    list_customers = "${local.reviews_api_url}/admin/customers?limit=50&offset=0"
+    get_customer   = "${local.reviews_api_url}/admin/customers/{id}"
+    search         = "${local.reviews_api_url}/admin/search?email={email}"
+    statistics     = "${local.reviews_api_url}/admin/stats"
+  }
+}

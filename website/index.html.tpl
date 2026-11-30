@@ -263,6 +263,39 @@
   .review-empty, .review-loading{color:var(--text-soft);font-size:14.5px;padding:20px 0;}
   @media (max-width:900px){.review-panel{grid-template-columns:1fr;}}
 
+  /* CUSTOMER REGISTRATION */
+  .customers{background:var(--cream-2);padding:100px 0;}
+  .customer-panel{
+    display:grid;grid-template-columns:1fr 1fr;gap:50px;
+    background:var(--cream);border-radius:var(--radius);padding:50px;
+    max-width:1000px;margin:0 auto;
+  }
+  .benefits h3{font-size:28px;font-weight:600;margin-bottom:24px;color:var(--espresso);}
+  .benefits-list{list-style:none;display:flex;flex-direction:column;gap:18px;}
+  .benefits-list li{display:flex;align-items:start;gap:12px;}
+  .benefits-list li>span{font-size:24px;flex-shrink:0;}
+  .benefits-list li strong{display:block;margin-bottom:4px;font-size:15px;}
+  .benefits-list li>div>span{color:var(--text-soft);font-size:14px;line-height:1.5;}
+  .customer-form-wrap h3{font-size:22px;font-weight:600;margin-bottom:20px;}
+  .customer-form-wrap label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;}
+  .customer-form-wrap input{
+    width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(43,26,18,0.15);
+    font-family:inherit;font-size:14px;background:white;margin-bottom:16px;
+  }
+  .customer-form-wrap input:focus{outline:none;border-color:var(--rust);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .consent-box{
+    margin-top:10px;padding:18px;background:rgba(217,168,78,0.08);border-radius:10px;margin-bottom:16px;
+  }
+  .consent-box p{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--espresso);}
+  .consent-box label{display:flex;align-items:start;gap:10px;cursor:pointer;margin-bottom:10px;}
+  .consent-box input[type="checkbox"]{margin:3px 0 0 0;width:18px;height:18px;cursor:pointer;}
+  .consent-box label span{font-size:13.5px;line-height:1.5;color:var(--text-soft);}
+  .privacy-note{font-size:11.5px;color:var(--text-soft);text-align:center;line-height:1.5;margin-top:12px;}
+  .form-msg.cust-ok{color:#3f7d3a;background:rgba(63,125,58,0.1);padding:12px 16px;border-radius:8px;}
+  .form-msg.cust-err{color:var(--rust);background:rgba(193,97,47,0.1);padding:12px 16px;border-radius:8px;}
+  @media (max-width:900px){.customer-panel{grid-template-columns:1fr;padding:35px;}}
+
   /* CTA / NEWSLETTER */
   .cta{
     position:relative;background:linear-gradient(135deg,var(--rust) 0%, var(--brown) 100%);
@@ -328,6 +361,7 @@
       <li><a href="#menu">Roasts</a></li>
       <li><a href="#process">Process</a></li>
       <li><a href="#reviews">Reviews</a></li>
+      <li><a href="#register">Register</a></li>
     </ul>
     <a href="#cta" class="nav-cta">Order Now</a>
     <button class="menu-btn" aria-label="menu"><span></span><span></span><span></span></button>
@@ -471,6 +505,54 @@
   </div>
 </section>
 
+<section class="customers" id="register">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div class="eyebrow">Join Our Community</div>
+      <h2>Stay connected with Nordvik Coffee</h2>
+      <p>Register for exclusive updates, early access to new roasts, and special member discounts.</p>
+    </div>
+    
+    <div class="customer-panel reveal">
+      <div class="benefits">
+        <h3>Why register?</h3>
+        <ul class="benefits-list">
+          <li><span>☕</span><div><strong>Early Access</strong><span>Be the first to know about new roasts and limited releases</span></div></li>
+          <li><span>🎁</span><div><strong>Member Discounts</strong><span>Exclusive pricing and special promotions</span></div></li>
+          <li><span>📧</span><div><strong>Personalized Updates</strong><span>Curated coffee tips and brewing guides</span></div></li>
+          <li><span>🔒</span><div><strong>GDPR Protected</strong><span>Your data is secure and you control your preferences</span></div></li>
+        </ul>
+      </div>
+
+      <div class="customer-form-wrap">
+        <h3>Create your account</h3>
+        <form id="customerForm">
+          <div class="form-row">
+            <div><label for="custFirstName">First Name *</label><input type="text" id="custFirstName" name="firstName" required maxlength="100" placeholder="Max"></div>
+            <div><label for="custLastName">Last Name *</label><input type="text" id="custLastName" name="lastName" required maxlength="100" placeholder="Mustermann"></div>
+          </div>
+          <div><label for="custEmail">Email *</label><input type="email" id="custEmail" name="email" required maxlength="255" placeholder="max@example.com"></div>
+          <div><label for="custPhone">Phone (optional)</label><input type="tel" id="custPhone" name="phone" maxlength="20" placeholder="+49 123 456789"></div>
+          <div class="form-row">
+            <div><label for="custCity">City (optional)</label><input type="text" id="custCity" name="city" maxlength="100" placeholder="München"></div>
+            <div><label for="custPostalCode">PLZ</label><input type="text" id="custPostalCode" name="postalCode" maxlength="20" placeholder="80331"></div>
+          </div>
+
+          <div class="consent-box">
+            <p>Your Preferences</p>
+            <label><input type="checkbox" name="consentMarketing" id="custConsentMarketing"><span><strong>Marketing emails:</strong> Send me updates about new roasts, special offers, and coffee tips</span></label>
+            <label><input type="checkbox" name="consentAnalytics" id="custConsentAnalytics"><span><strong>Analytics:</strong> Help us improve your experience with anonymized usage data</span></label>
+          </div>
+
+          <div class="form-msg" id="custFormMsg"></div>
+          <button type="submit" id="custSubmitBtn" class="btn btn-primary">Create Account</button>
+          <p class="privacy-note">By registering, you agree to our Privacy Policy. You can update your preferences or delete your data at any time.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="cta">
   <div class="cta reveal">
     <div class="cta-grid">
@@ -523,6 +605,7 @@
   document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
 
   const REVIEWS_API = '${api_endpoint}';
+  const CUSTOMERS_API = '${api_endpoint}/customers';
 
   function escapeHtml(str){
     return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -606,6 +689,60 @@
       msg.textContent = err.message; msg.className='form-msg err';
     }finally{
       btn.disabled = false; btn.textContent = 'Submit Review';
+    }
+  });
+
+  // Customer Registration
+  document.getElementById('customerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const msg = document.getElementById('custFormMsg');
+    const btn = document.getElementById('custSubmitBtn');
+    const formData = new FormData(e.target);
+    
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+    msg.textContent = '';
+    msg.className = 'form-msg';
+    
+    try {
+      const response = await fetch(CUSTOMERS_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.get('email').trim(),
+          firstName: formData.get('firstName').trim(),
+          lastName: formData.get('lastName').trim(),
+          phone: formData.get('phone')?.trim() || null,
+          city: formData.get('city')?.trim() || null,
+          postalCode: formData.get('postalCode')?.trim() || null,
+          country: 'DE',
+          consentMarketing: formData.get('consentMarketing') === 'on',
+          consentAnalytics: formData.get('consentAnalytics') === 'on'
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Registration failed');
+      }
+      
+      msg.textContent = `✓ Welcome to Nordvik Coffee, $${formData.get('firstName')}! Check your email for confirmation.`;
+      msg.className = 'form-msg cust-ok';
+      
+      document.getElementById('customerForm').reset();
+      
+      if (data.customerId) {
+        localStorage.setItem('nordvik_customer_id', data.customerId);
+      }
+      
+    } catch (err) {
+      msg.textContent = `✗ $${err.message}`;
+      msg.className = 'form-msg cust-err';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
     }
   });
 </script>

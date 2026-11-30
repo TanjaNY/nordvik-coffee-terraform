@@ -84,7 +84,7 @@ resource "aws_secretsmanager_secret_version" "db_password" {
 resource "aws_db_instance" "main" {
   identifier     = "${var.project_name}-db"
   engine         = "postgres"
-  engine_version = "16.2"
+  engine_version = "16.16"
   instance_class = "db.t4g.micro"
 
   allocated_storage     = 20

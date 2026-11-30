@@ -81,6 +81,9 @@ resource "aws_lambda_function" "customers" {
   runtime          = "python3.12"
   timeout          = 30
   memory_size      = 256
+  
+  # Public psycopg2 layer for Python 3.12
+  layers = ["arn:aws:lambda:eu-central-1:770693421928:layer:Klayers-p312-psycopg2-binary:3"]
 
   vpc_config {
     subnet_ids         = aws_subnet.private[*].id
@@ -90,7 +93,6 @@ resource "aws_lambda_function" "customers" {
   environment {
     variables = {
       DB_SECRET_ARN = aws_secretsmanager_secret.db_password.arn
-      AWS_REGION    = var.aws_region
     }
   }
 

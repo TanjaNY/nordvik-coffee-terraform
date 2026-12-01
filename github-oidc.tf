@@ -61,6 +61,8 @@ resource "aws_iam_role_policy" "github_actions_terraform" {
         Action = [
           # S3 permissions
           "s3:*",
+          # SQS permissions (registration queue)
+          "sqs:*",
           # DynamoDB permissions
           "dynamodb:*",
           # Lambda permissions

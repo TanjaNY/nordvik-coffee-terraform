@@ -112,3 +112,14 @@ resource "aws_vpc_endpoint" "secretsmanager" {
 
 # Note: DynamoDB, S3, CloudWatch Logs work via AWS internal network without VPC endpoints
 # RDS is in VPC and doesn't need endpoint
+
+# Keep existing endpoint/SG when switching to count (no destroy/recreate)
+moved {
+  from = aws_security_group.vpc_endpoints
+  to   = aws_security_group.vpc_endpoints[0]
+}
+
+moved {
+  from = aws_vpc_endpoint.secretsmanager
+  to   = aws_vpc_endpoint.secretsmanager[0]
+}

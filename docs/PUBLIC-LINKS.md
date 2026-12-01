@@ -114,12 +114,7 @@ Base URL: `https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/ter
 
 ### State Files
 
-⚠️ **WARNING**: State files contain resource IDs and ARNs
-
-| File | Purpose | Link |
-|------|---------|------|
-| **terraform.tfstate** | Current infrastructure state | [View](https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/terraform.tfstate) |
-| **terraform.tfstate.backup** | Previous state backup | [View](https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/terraform.tfstate.backup) |
+Terraform state files are **not** published. They contain secrets in plaintext and live only in the private, encrypted backend bucket.
 
 ---
 
@@ -190,9 +185,6 @@ https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-back
 
 Website Template:
 https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/website/index.html.tpl
-
-Terraform State:
-https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/terraform.tfstate
 ```
 
 ---

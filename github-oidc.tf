@@ -102,7 +102,9 @@ resource "aws_iam_role_policy" "github_actions_terraform" {
           # CloudFront
           "cloudfront:*",
           # WAF
-          "wafv2:*"
+          "wafv2:*",
+          # Cognito (API authorizer user pool)
+          "cognito-idp:*"
         ]
         Resource = "*"
       }

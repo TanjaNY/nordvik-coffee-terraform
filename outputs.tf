@@ -84,12 +84,12 @@ output "rds_scheduler_info" {
   }
 }
 
-output "admin_api_endpoints" {
-  description = "Admin API endpoints for database management"
-  value = {
-    list_customers = "${local.reviews_api_url}/admin/customers?limit=50&offset=0"
-    get_customer   = "${local.reviews_api_url}/admin/customers/{id}"
-    search         = "${local.reviews_api_url}/admin/search?email={email}"
-    statistics     = "${local.reviews_api_url}/admin/stats"
-  }
+output "cognito_user_pool_id" {
+  description = "Cognito User Pool ID (create users with: aws cognito-idp admin-create-user)"
+  value       = aws_cognito_user_pool.api_users.id
+}
+
+output "cognito_app_client_id" {
+  description = "Cognito App Client ID used to obtain JWTs for the protected /customers/{id} routes"
+  value       = aws_cognito_user_pool_client.api.id
 }

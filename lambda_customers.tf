@@ -135,30 +135,45 @@ resource "aws_apigatewayv2_route" "customers_get" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "GET /customers/{id}"
   target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_apigatewayv2_route" "customers_put" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "PUT /customers/{id}"
   target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_apigatewayv2_route" "customers_delete" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "DELETE /customers/{id}"
   target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_apigatewayv2_route" "customers_export" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "POST /customers/{id}/export"
   target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 resource "aws_apigatewayv2_route" "customers_consent" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "PUT /customers/{id}/consent"
   target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
 }
 
 # Lambda permission for API Gateway

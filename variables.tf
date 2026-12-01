@@ -45,3 +45,15 @@ variable "db_app_user" {
   type        = string
   default     = "app_user"
 }
+
+variable "student_access_enabled" {
+  description = "Make RDS reachable from the internet (password + SSL) so students without AWS access can connect"
+  type        = bool
+  default     = true
+}
+
+variable "student_allowed_cidrs" {
+  description = "IPv4 ranges allowed to connect to PostgreSQL. Students work from home with changing IPs -> 0.0.0.0/0"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}

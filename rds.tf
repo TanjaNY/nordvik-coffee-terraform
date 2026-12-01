@@ -99,8 +99,10 @@ resource "aws_db_instance" "main" {
   port     = 5432
 
   db_subnet_group_name   = aws_db_subnet_group.main.name
-  vpc_security_group_ids = [aws_security_group.rds.id]
-  publicly_accessible    = false
+  vpc_security_group_ids = concat([aws_security_group.rds.id], aws_security_group.students_db[*].id)
+
+  # Public IP for student access (see students.tf). Requires the internet route first.
+  publicly_accessible = var.student_access_enabled
 
   # IAM database authentication: Lambda connects with a short-lived token
   # instead of a password from Secrets Manager (no VPC endpoint needed)
@@ -137,4 +139,7 @@ resource "aws_db_instance" "main" {
   lifecycle {
     ignore_changes = [final_snapshot_identifier]
   }
+
+  # publicly_accessible needs an internet gateway attached to the VPC
+  depends_on = [aws_internet_gateway.main, aws_route.db_subnets_internet]
 }

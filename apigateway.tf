@@ -6,10 +6,12 @@ resource "aws_apigatewayv2_api" "reviews" {
     allow_origins = [
       "https://${var.domain_name}",
       "https://www.${var.domain_name}",
-      "https://${aws_cloudfront_distribution.site.domain_name}"
+      "https://admin.${var.domain_name}",
+      "https://${aws_cloudfront_distribution.site.domain_name}",
+      "https://${aws_cloudfront_distribution.student_admin.domain_name}"
     ]
-    allow_methods = ["GET", "POST", "OPTIONS"]
-    allow_headers = ["content-type"]
+    allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allow_headers = ["content-type", "authorization"]
   }
 }
 

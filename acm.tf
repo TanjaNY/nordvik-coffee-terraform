@@ -5,7 +5,8 @@ resource "aws_acm_certificate" "site" {
   validation_method = "DNS"
 
   subject_alternative_names = [
-    "www.${var.domain_name}"
+    "www.${var.domain_name}",
+    "admin.${var.domain_name}"
   ]
 
   lifecycle {

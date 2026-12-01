@@ -135,10 +135,11 @@ resource "aws_apigatewayv2_integration" "customers_lambda" {
 }
 
 # API Gateway routes for customers
+# Registration goes through the queue (see queue.tf) so it works while RDS is stopped
 resource "aws_apigatewayv2_route" "customers_post" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "POST /customers"
-  target    = "integrations/${aws_apigatewayv2_integration.customers_lambda.id}"
+  target    = "integrations/${aws_apigatewayv2_integration.intake_lambda.id}"
 }
 
 resource "aws_apigatewayv2_route" "customers_get" {

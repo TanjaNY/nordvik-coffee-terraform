@@ -62,66 +62,84 @@ def log_audit(cursor, customer_id, action, details=None):
         VALUES (%s, %s, %s, %s)
     """, [customer_id, action, 'customer', json.dumps(details) if details else None])
 
-def handle_create_customer(body):
-    """POST /customers - Create new customer"""
+def reset_db_connection():
+    """Drop the cached connection so the next call reconnects (e.g. after RDS restart)"""
+    global db_connection
     try:
-        # Validate required fields
-        email = body.get('email', '').strip().lower()
-        if not email or not validate_email(email):
-            return _response(400, {"error": "Valid email is required"})
-        
-        first_name = body.get('firstName', '').strip()
-        last_name = body.get('lastName', '').strip()
-        
-        if not first_name or not last_name:
-            return _response(400, {"error": "First name and last name are required"})
-        
-        # GDPR: Consent fields
-        consent_marketing = body.get('consentMarketing', False)
-        consent_analytics = body.get('consentAnalytics', False)
-        
-        conn = get_db_connection()
-        cursor = conn.cursor(cursor_factory=RealDictCursor)
-        
-        # Check if email already exists
-        cursor.execute("SELECT customer_id FROM customers WHERE email = %s AND deleted_at IS NULL", [email])
+        if db_connection is not None:
+            db_connection.close()
+    except Exception:
+        pass
+    db_connection = None
+
+def insert_registration(reg):
+    """
+    Insert a queued registration into RDS.
+    Returns 'created' or 'duplicate'. Raises on database errors (message is retried).
+    Idempotent: a redelivered message with the same customerId is treated as duplicate.
+    """
+    email = reg['email']
+    customer_id = reg['customerId']
+    conn = get_db_connection()
+    cursor = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cursor.execute(
+            "SELECT customer_id FROM customers WHERE (email = %s AND deleted_at IS NULL) OR customer_id = %s",
+            [email, customer_id]
+        )
         if cursor.fetchone():
-            return _response(409, {"error": "Email already registered"})
-        
-        # Create customer
-        customer_id = str(uuid.uuid4())
+            conn.rollback()
+            return 'duplicate'
+
         data_retention_expires_at = datetime.utcnow() + timedelta(days=730)  # 2 years GDPR retention
-        
         cursor.execute("""
             INSERT INTO customers (
                 customer_id, email, first_name, last_name,
                 phone, address_line1, city, postal_code, country,
                 consent_marketing, consent_analytics, consent_date,
                 data_retention_expires_at
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, [
-            customer_id, email, first_name, last_name,
-            body.get('phone'), body.get('address'), body.get('city'),
-            body.get('postalCode'), body.get('country', 'DE'),
-            consent_marketing, consent_analytics,
+            customer_id, email, reg['firstName'], reg['lastName'],
+            reg.get('phone'), reg.get('address'), reg.get('city'),
+            reg.get('postalCode'), reg.get('country', 'DE'),
+            reg.get('consentMarketing', False), reg.get('consentAnalytics', False),
+            reg.get('submittedAt'),  # consent was given at submission time
             data_retention_expires_at
         ])
-        
-        log_audit(cursor, customer_id, 'CREATE', {'email': email})
+        log_audit(cursor, customer_id, 'CREATE', {'email': email, 'via': 'queue',
+                                                  'submittedAt': reg.get('submittedAt')})
         conn.commit()
-        
-        return _response(201, {
-            "customerId": customer_id,
-            "email": email,
-            "message": "Customer registered successfully"
-        })
-        
-    except Exception as e:
-        print(f"Error creating customer: {e}")
-        return _response(500, {"error": "Internal server error"})
+        return 'created'
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
     finally:
-        if 'cursor' in locals():
-            cursor.close()
+        cursor.close()
+
+def handle_sqs_batch(event):
+    """Process queued registrations. Failed messages are retried (RDS may be stopped)."""
+    failures = []
+    for record in event['Records']:
+        try:
+            reg = json.loads(record['body'])
+            result = insert_registration(reg)
+            print(f"Registration {reg.get('customerId')}: {result}")
+        except psycopg2.OperationalError as e:
+            # Database not reachable (stopped / starting): retry this and all remaining messages later
+            print(f"Database unavailable, will retry: {e}")
+            reset_db_connection()
+            idx = event['Records'].index(record)
+            failures.extend({"itemIdentifier": r['messageId']} for r in event['Records'][idx:])
+            break
+        except Exception as e:
+            print(f"Error processing message {record['messageId']}: {e}")
+            reset_db_connection()
+            failures.append({"itemIdentifier": record['messageId']})
+    return {"batchItemFailures": failures}
 
 def handle_get_customer(customer_id):
     """GET /customers/{id} - Get customer data"""
@@ -332,6 +350,10 @@ def handle_update_consent(customer_id, body):
 
 def lambda_handler(event, context):
     """Main Lambda handler"""
+    # SQS event source mapping: queued registrations
+    if event.get('Records') and event['Records'][0].get('eventSource') == 'aws:sqs':
+        return handle_sqs_batch(event)
+
     try:
         http_method = event.get('requestContext', {}).get('http', {}).get('method', 'GET')
         path = event.get('requestContext', {}).get('http', {}).get('path', '')
@@ -341,9 +363,8 @@ def lambda_handler(event, context):
         customer_id = path_params.get('id')
         
         # Route to appropriate handler
-        if http_method == 'POST' and path == '/customers':
-            return handle_create_customer(body)
-        elif http_method == 'GET' and customer_id:
+        # POST /customers is handled by the intake Lambda (queue), not here
+        if http_method == 'GET' and customer_id:
             return handle_get_customer(customer_id)
         elif http_method == 'PUT' and customer_id and 'consent' in path:
             return handle_update_consent(customer_id, body)

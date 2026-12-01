@@ -6,6 +6,7 @@ import json
 import os
 import boto3
 import psycopg2
+from psycopg2 import sql
 
 secrets_client = boto3.client('secretsmanager')
 
@@ -103,6 +104,25 @@ def lambda_handler(event, context):
             EXECUTE FUNCTION update_updated_at_column();
         """)
         
+        # IAM-authenticated application user for the customers Lambda (idempotent)
+        app_user = os.environ.get('DB_APP_USER', 'app_user')
+        cursor.execute("""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = %s) THEN
+                    EXECUTE format('CREATE ROLE %%I LOGIN', %s);
+                END IF;
+            END
+            $$;
+        """, [app_user, app_user])
+        cursor.execute(sql.SQL("GRANT rds_iam TO {}").format(sql.Identifier(app_user)))
+        cursor.execute(sql.SQL(
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON customers, audit_logs TO {}"
+        ).format(sql.Identifier(app_user)))
+        cursor.execute(sql.SQL(
+            "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {}"
+        ).format(sql.Identifier(app_user)))
+
         conn.commit()
         cursor.close()
         conn.close()
@@ -113,7 +133,8 @@ def lambda_handler(event, context):
                 "message": "Database initialized successfully",
                 "tables": ["customers", "audit_logs"],
                 "indexes": 4,
-                "triggers": 1
+                "triggers": 1,
+                "app_user": app_user
             })
         }
         

@@ -1,3 +1,5 @@
+data "aws_caller_identity" "current" {}
+
 # Lambda function for customer management (GDPR-compliant)
 
 # Lambda source code archive
@@ -41,6 +43,11 @@ resource "aws_iam_role_policy" "customers_lambda_rds" {
           "secretsmanager:GetSecretValue"
         ]
         Resource = aws_secretsmanager_secret.db_password.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = "rds-db:connect"
+        Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${aws_db_instance.main.resource_id}/${var.db_app_user}"
       },
       {
         Effect = "Allow"
@@ -92,7 +99,10 @@ resource "aws_lambda_function" "customers" {
 
   environment {
     variables = {
-      DB_SECRET_ARN = aws_secretsmanager_secret.db_password.arn
+      DB_HOST = aws_db_instance.main.address
+      DB_PORT = tostring(aws_db_instance.main.port)
+      DB_NAME = aws_db_instance.main.db_name
+      DB_USER = var.db_app_user
     }
   }
 

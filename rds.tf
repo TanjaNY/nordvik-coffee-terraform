@@ -102,6 +102,10 @@ resource "aws_db_instance" "main" {
   vpc_security_group_ids = [aws_security_group.rds.id]
   publicly_accessible    = false
 
+  # IAM database authentication: Lambda connects with a short-lived token
+  # instead of a password from Secrets Manager (no VPC endpoint needed)
+  iam_database_authentication_enabled = true
+
   # GDPR compliance: Backups and recovery
   backup_retention_period   = 35 # 35 days for GDPR compliance
   backup_window             = "03:00-04:00"

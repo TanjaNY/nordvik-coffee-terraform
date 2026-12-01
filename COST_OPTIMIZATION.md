@@ -70,7 +70,7 @@ aws rds start-db-instance \
 
 **Why we don't need it:**
 - Lambda functions only access AWS services (RDS, Secrets Manager, DynamoDB)
-- VPC endpoint for Secrets Manager (free)
+- Secrets Manager VPC endpoint is **not** free (~$16/month for 2 AZs) and is disabled after setup: the customers Lambda uses IAM database authentication instead
 - No external API calls required
 - All AWS services accessible via internal network
 

@@ -8,32 +8,32 @@ import uuid
 import re
 
 # AWS clients
-secrets_client = boto3.client('secretsmanager')
+# generate_db_auth_token signs locally (no network call), so no VPC endpoint is needed
+rds_client = boto3.client('rds')
+
+DB_HOST = os.environ['DB_HOST']
+DB_PORT = int(os.environ.get('DB_PORT', '5432'))
+DB_NAME = os.environ['DB_NAME']
+DB_USER = os.environ['DB_USER']
 
 # Cache database connection
 db_connection = None
-db_secret = None
-
-def get_db_secret():
-    """Get database credentials from Secrets Manager"""
-    global db_secret
-    if db_secret is None:
-        secret_arn = os.environ['DB_SECRET_ARN']
-        response = secrets_client.get_secret_value(SecretId=secret_arn)
-        db_secret = json.loads(response['SecretString'])
-    return db_secret
 
 def get_db_connection():
-    """Get or create database connection"""
+    """Get or create database connection using IAM database authentication"""
     global db_connection
     if db_connection is None or db_connection.closed:
-        secret = get_db_secret()
+        token = rds_client.generate_db_auth_token(
+            DBHostname=DB_HOST,
+            Port=DB_PORT,
+            DBUsername=DB_USER
+        )
         db_connection = psycopg2.connect(
-            host=secret['host'],
-            port=secret['port'],
-            database=secret['dbname'],
-            user=secret['username'],
-            password=secret['password'],
+            host=DB_HOST,
+            port=DB_PORT,
+            database=DB_NAME,
+            user=DB_USER,
+            password=token,  # short-lived (15 min) IAM token, only used to open the connection
             sslmode='require',
             connect_timeout=10
         )

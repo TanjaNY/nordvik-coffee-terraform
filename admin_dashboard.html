@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nordvik Coffee - Admin Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, #f4ecdf 0%, #e6d6b8 100%);
+      padding: 20px;
+    }
+    .container { 
+      max-width: 1400px; 
+      margin: 0 auto; 
+      background: white; 
+      padding: 40px; 
+      border-radius: 20px; 
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    h1 { 
+      color: #2b1a12; 
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    h1::before { content: '☕'; font-size: 48px; }
+    .subtitle { color: #5c3b24; margin-bottom: 30px; }
+    
+    /* Stats Grid */
+    .stats-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+      gap: 20px; 
+      margin: 30px 0; 
+    }
+    .stat-card { 
+      background: linear-gradient(135deg, #f4ecdf, #ece0cb);
+      padding: 25px; 
+      border-radius: 15px; 
+      text-align: center;
+      border: 2px solid rgba(193, 97, 47, 0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(193, 97, 47, 0.2);
+    }
+    .stat-card h3 { 
+      font-size: 42px; 
+      color: #c1612f; 
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .stat-card p { 
+      color: #5c3b24; 
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    /* Controls */
+    .controls { 
+      margin: 30px 0; 
+      display: flex; 
+      gap: 15px; 
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"] { 
+      padding: 12px 20px; 
+      flex: 1;
+      min-width: 250px;
+      border: 2px solid #ddd; 
+      border-radius: 10px; 
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #c1612f;
+    }
+    button { 
+      padding: 12px 25px; 
+      background: #c1612f; 
+      color: white; 
+      border: none; 
+      border-radius: 10px; 
+      cursor: pointer; 
+      font-size: 15px;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { 
+      background: #a0501f;
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .btn-secondary {
+      background: #5c3b24;
+    }
+    .btn-secondary:hover {
+      background: #3d2817;
+    }
+    
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 20px;
+      border-radius: 10px;
+      border: 1px solid #e0e0e0;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      background: white;
+    }
+    thead {
+      background: #2b1a12;
+      color: white;
+    }
+    th, td { 
+      text-align: left; 
+      padding: 15px 20px; 
+      border-bottom: 1px solid #f0f0f0; 
+    }
+    th { 
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    tr:hover { 
+      background: #fafafa; 
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-yes {
+      background: #d4edda;
+      color: #155724;
+    }
+    .badge-no {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 13px;
+      background: #5c3b24;
+    }
+    .btn-small:hover {
+      background: #3d2817;
+    }
+    
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.show {
+      display: flex;
+    }
+    .modal-content {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      max-width: 700px;
+      max-height: 80vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 30px;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal-close:hover {
+      color: #333;
+    }
+    .detail-row {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 20px;
+    }
+    .detail-label {
+      font-weight: 600;
+      color: #5c3b24;
+    }
+    .audit-log {
+      background: #f9f9f9;
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin: 5px 0;
+      font-size: 13px;
+    }
+    
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-style: italic;
+    }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .empty-state::before {
+      content: '📭';
+      font-size: 60px;
+      display: block;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Admin Dashboard</h1>
+    <p class="subtitle">Nordvik Coffee Customer Database Management</p>
+    
+    <!-- Statistics -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <h3 id="totalCustomers">-</h3>
+        <p>Total Customers</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="recentRegistrations">-</h3>
+        <p>Last 30 Days</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="marketingConsent">-</h3>
+        <p>Marketing Consent</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="analyticsConsent">-</h3>
+        <p>Analytics Consent</p>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="🔍 Search by email..." />
+      <button onclick="searchCustomers()">Search</button>
+      <button onclick="loadCustomers()" class="btn-secondary">Show All</button>
+      <button onclick="exportToCSV()" class="btn-secondary">📥 Export CSV</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>City</th>
+            <th>Marketing</th>
+            <th>Analytics</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="customersList">
+          <tr><td colspan="7" class="loading">Loading customers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal for customer details -->
+  <div class="modal" id="detailModal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal()">&times;</span>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'https://ldcninwmmj.execute-api.eu-central-1.amazonaws.com';
+    let allCustomers = [];
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_BASE}/admin/stats`);
+        const data = await response.json();
+        
+        document.getElementById('totalCustomers').textContent = data.totalCustomers;
+        document.getElementById('recentRegistrations').textContent = data.recentRegistrations;
+        document.getElementById('marketingConsent').textContent = data.consentStatistics.marketingConsent;
+        document.getElementById('analyticsConsent').textContent = data.consentStatistics.analyticsConsent;
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    // Load all customers
+    async function loadCustomers() {
+      try {
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+        
+        const response = await fetch(`${API_BASE}/admin/customers?limit=1000`);
+        const data = await response.json();
+        allCustomers = data.customers;
+        
+        renderCustomers(allCustomers);
+      } catch (error) {
+        console.error('Error loading customers:', error);
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="empty-state">Error loading customers</td></tr>';
+      }
+    }
+
+    // Render customers to table
+    function renderCustomers(customers) {
+      const tbody = document.getElementById('customersList');
+      
+      if (customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No customers found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td><strong>${c.first_name} ${c.last_name}</strong></td>
+          <td>${c.email}</td>
+          <td>${c.city || '-'}</td>
+          <td><span class="badge ${c.consent_marketing ? 'badge-yes' : 'badge-no'}">${c.consent_marketing ? '✓ Yes' : '✗ No'}</span></td>
+          <td><span class="badge ${c.consent_analytics ? 'badge-yes' : 'badge-no'}">${c.consent_analytics ? '✓ Yes' : '✗ No'}</span></td>
+          <td>${new Date(c.created_at).toLocaleDateString('de-DE')}</td>
+          <td><button onclick="viewDetails('${c.customer_id}')" class="btn-small">Details</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // Search customers
+    async function searchCustomers() {
+      const email = document.getElementById('searchInput').value.trim();
+      
+      if (!email) {
+        return loadCustomers();
+      }
+      
+      try {
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Searching...</td></tr>';
+        
+        const response = await fetch(`${API_BASE}/admin/search?email=${encodeURIComponent(email)}`);
+        const data = await response.json();
+        
+        renderCustomers(data.customers);
+      } catch (error) {
+        console.error('Error searching:', error);
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="empty-state">Error searching customers</td></tr>';
+      }
+    }
+
+    // View customer details
+    async function viewDetails(customerId) {
+      try {
+        const response = await fetch(`${API_BASE}/admin/customers/${customerId}`);
+        const data = await response.json();
+        const customer = data.customer;
+        
+        document.getElementById('modalContent').innerHTML = `
+          <h2 style="margin-bottom: 20px; color: #2b1a12;">Customer Details</h2>
+          
+          <div class="detail-row">
+            <div class="detail-label">Name:</div>
+            <div>${customer.first_name} ${customer.last_name}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Email:</div>
+            <div>${customer.email}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Phone:</div>
+            <div>${customer.phone || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Address:</div>
+            <div>${customer.address_line1 || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">City:</div>
+            <div>${customer.city || '-'} ${customer.postal_code || ''}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Country:</div>
+            <div>${customer.country || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Marketing Consent:</div>
+            <div><span class="badge ${customer.consent_marketing ? 'badge-yes' : 'badge-no'}">${customer.consent_marketing ? '✓ Yes' : '✗ No'}</span></div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Analytics Consent:</div>
+            <div><span class="badge ${customer.consent_analytics ? 'badge-yes' : 'badge-no'}">${customer.consent_analytics ? '✓ Yes' : '✗ No'}</span></div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Consent Date:</div>
+            <div>${customer.consent_date ? new Date(customer.consent_date).toLocaleString('de-DE') : '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Registered:</div>
+            <div>${new Date(customer.created_at).toLocaleString('de-DE')}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Last Updated:</div>
+            <div>${new Date(customer.updated_at).toLocaleString('de-DE')}</div>
+          </div>
+          
+          <h3 style="margin-top: 30px; margin-bottom: 15px; color: #2b1a12;">Audit Log (${data.auditLogs.length} entries)</h3>
+          ${data.auditLogs.slice(0, 10).map(log => `
+            <div class="audit-log">
+              <strong>${log.action}</strong> by ${log.performed_by} 
+              <span style="float: right; color: #999;">${new Date(log.timestamp).toLocaleString('de-DE')}</span>
+              ${log.details ? `<br><small style="color: #666;">${JSON.stringify(log.details)}</small>` : ''}
+            </div>
+          `).join('')}
+        `;
+        
+        document.getElementById('detailModal').classList.add('show');
+      } catch (error) {
+        console.error('Error loading details:', error);
+        alert('Error loading customer details');
+      }
+    }
+
+    // Close modal
+    function closeModal() {
+      document.getElementById('detailModal').classList.remove('show');
+    }
+
+    // Export to CSV
+    function exportToCSV() {
+      if (allCustomers.length === 0) {
+        alert('No customers to export. Please load customers first.');
+        return;
+      }
+      
+      const csv = [
+        ['First Name', 'Last Name', 'Email', 'Phone', 'City', 'Postal Code', 'Marketing Consent', 'Analytics Consent', 'Created At'].join(','),
+        ...allCustomers.map(c => [
+          c.first_name,
+          c.last_name,
+          c.email,
+          c.phone || '',
+          c.city || '',
+          c.postal_code || '',
+          c.consent_marketing ? 'Yes' : 'No',
+          c.consent_analytics ? 'Yes' : 'No',
+          new Date(c.created_at).toLocaleString('de-DE')
+        ].join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `nordvik_customers_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+    }
+
+    // Enter key to search
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchCustomers();
+    });
+
+    // Close modal on background click
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeModal();
+    });
+
+    // Load data on page load
+    loadStats();
+    loadCustomers();
+  </script>
+</body>
+</html>

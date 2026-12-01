@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nordvik Coffee - Admin Dashboard (Student Access)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, #f4ecdf 0%, #e6d6b8 100%);
+      padding: 20px;
+    }
+    
+    /* Login Screen */
+    .login-container {
+      max-width: 400px;
+      margin: 100px auto;
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .login-container h1 {
+      color: #2b1a12;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+    .login-container .subtitle {
+      color: #5c3b24;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .login-form input {
+      width: 100%;
+      padding: 15px;
+      margin-bottom: 15px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+    .login-form input:focus {
+      outline: none;
+      border-color: #c1612f;
+    }
+    .login-form button {
+      width: 100%;
+      padding: 15px;
+      background: #c1612f;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .login-form button:hover {
+      background: #a0501f;
+    }
+    .error-msg {
+      color: #c1612f;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .login-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+    
+    /* Dashboard */
+    .container { 
+      max-width: 1400px; 
+      margin: 0 auto; 
+      background: white; 
+      padding: 40px; 
+      border-radius: 20px; 
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .container.show {
+      display: block;
+    }
+    
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+    .header h1 { 
+      color: #2b1a12; 
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin: 0;
+    }
+    .header h1::before { content: '☕'; font-size: 36px; }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .user-badge {
+      background: #f4ecdf;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 14px;
+      color: #5c3b24;
+    }
+    .logout-btn {
+      padding: 8px 20px;
+      background: #5c3b24;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .logout-btn:hover {
+      background: #3d2817;
+    }
+    
+    .subtitle { color: #5c3b24; margin-bottom: 20px; }
+    
+    /* Stats Grid */
+    .stats-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+      gap: 20px; 
+      margin: 30px 0; 
+    }
+    .stat-card { 
+      background: linear-gradient(135deg, #f4ecdf, #ece0cb);
+      padding: 25px; 
+      border-radius: 15px; 
+      text-align: center;
+      border: 2px solid rgba(193, 97, 47, 0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(193, 97, 47, 0.2);
+    }
+    .stat-card h3 { 
+      font-size: 42px; 
+      color: #c1612f; 
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .stat-card p { 
+      color: #5c3b24; 
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    /* Controls */
+    .controls { 
+      margin: 30px 0; 
+      display: flex; 
+      gap: 15px; 
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"] { 
+      padding: 12px 20px; 
+      flex: 1;
+      min-width: 250px;
+      border: 2px solid #ddd; 
+      border-radius: 10px; 
+      font-size: 15px;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #c1612f;
+    }
+    button { 
+      padding: 12px 25px; 
+      background: #c1612f; 
+      color: white; 
+      border: none; 
+      border-radius: 10px; 
+      cursor: pointer; 
+      font-size: 15px;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { 
+      background: #a0501f;
+      transform: translateY(-2px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .btn-secondary {
+      background: #5c3b24;
+    }
+    .btn-secondary:hover {
+      background: #3d2817;
+    }
+    
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 20px;
+      border-radius: 10px;
+      border: 1px solid #e0e0e0;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      background: white;
+    }
+    thead {
+      background: #2b1a12;
+      color: white;
+    }
+    th, td { 
+      text-align: left; 
+      padding: 15px 20px; 
+      border-bottom: 1px solid #f0f0f0; 
+    }
+    th { 
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    tr:hover { 
+      background: #fafafa; 
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-yes {
+      background: #d4edda;
+      color: #155724;
+    }
+    .badge-no {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 13px;
+      background: #5c3b24;
+    }
+    .btn-small:hover {
+      background: #3d2817;
+    }
+    
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.show {
+      display: flex;
+    }
+    .modal-content {
+      background: white;
+      padding: 40px;
+      border-radius: 20px;
+      max-width: 700px;
+      max-height: 80vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 30px;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal-close:hover {
+      color: #333;
+    }
+    .detail-row {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 20px;
+    }
+    .detail-label {
+      font-weight: 600;
+      color: #5c3b24;
+    }
+    .audit-log {
+      background: #f9f9f9;
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin: 5px 0;
+      font-size: 13px;
+    }
+    
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-style: italic;
+    }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .empty-state::before {
+      content: '📭';
+      font-size: 60px;
+      display: block;
+      margin-bottom: 15px;
+    }
+    
+    /* Info banner */
+    .info-banner {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .info-banner::before {
+      content: '🎓';
+      font-size: 24px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Screen -->
+  <div class="login-container" id="loginScreen">
+    <div class="login-icon">🔐</div>
+    <h1>Student Admin Access</h1>
+    <p class="subtitle">Nordvik Coffee Database Management</p>
+    
+    <form class="login-form" onsubmit="handleLogin(event)">
+      <input type="text" id="username" placeholder="Username" required autocomplete="username">
+      <input type="password" id="password" placeholder="Password" required autocomplete="current-password">
+      <button type="submit">Login</button>
+      <div class="error-msg" id="loginError"></div>
+    </form>
+    
+    <p style="margin-top: 30px; font-size: 12px; color: #999;">
+      🎓 For educational purposes only<br>
+      Contact your instructor for credentials
+    </p>
+  </div>
+
+  <!-- Dashboard (hidden until login) -->
+  <div class="container" id="dashboard">
+    <div class="header">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p class="subtitle">Customer Database Management</p>
+      </div>
+      <div class="user-info">
+        <span class="user-badge">👤 <span id="currentUser"></span></span>
+        <button class="logout-btn" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+    
+    <div class="info-banner">
+      <div>
+        <strong>🎓 Educational Mode:</strong> This is a learning environment with test data only. 
+        You have full access to add, edit, and delete customers to practice database management.
+        Experiment freely - this is for learning!
+      </div>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <h3 id="totalCustomers">-</h3>
+        <p>Total Customers</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="recentRegistrations">-</h3>
+        <p>Last 30 Days</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="marketingConsent">-</h3>
+        <p>Marketing Consent</p>
+      </div>
+      <div class="stat-card">
+        <h3 id="analyticsConsent">-</h3>
+        <p>Analytics Consent</p>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="🔍 Search by email..." />
+      <button onclick="searchCustomers()">Search</button>
+      <button onclick="loadCustomers()" class="btn-secondary">Show All</button>
+      <button onclick="showAddCustomerModal()">➕ Add Customer</button>
+      <button onclick="exportToCSV()" class="btn-secondary">📥 Export CSV</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>City</th>
+            <th>Marketing</th>
+            <th>Analytics</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="customersList">
+          <tr><td colspan="7" class="loading">Loading customers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal for customer details -->
+  <div class="modal" id="detailModal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal('detailModal')">&times;</span>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Modal for Add/Edit Customer -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal('editModal')">&times;</span>
+      <h2 id="editModalTitle" style="margin-bottom: 20px; color: #2b1a12;">Add New Customer</h2>
+      <form id="customerForm" onsubmit="saveCustomer(event)">
+        <input type="hidden" id="editCustomerId">
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">First Name *</label>
+            <input type="text" id="editFirstName" required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+          </div>
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">Last Name *</label>
+            <input type="text" id="editLastName" required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+          </div>
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">Email *</label>
+          <input type="email" id="editEmail" required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">Phone</label>
+          <input type="tel" id="editPhone" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;" placeholder="+49 123 456789">
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 15px; margin-bottom: 15px;">
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">City</label>
+            <input type="text" id="editCity" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+          </div>
+          <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">Postal Code</label>
+            <input type="text" id="editPostalCode" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+          </div>
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+          <label style="display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px;">Address</label>
+          <input type="text" id="editAddress" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px;">
+        </div>
+        
+        <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 10px; font-weight: 600; font-size: 13px;">GDPR Consent</label>
+          <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; cursor: pointer;">
+            <input type="checkbox" id="editConsentMarketing" style="width: 18px; height: 18px;">
+            <span style="font-size: 14px;">Marketing consent (emails, promotions)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+            <input type="checkbox" id="editConsentAnalytics" style="width: 18px; height: 18px;">
+            <span style="font-size: 14px;">Analytics consent (usage data)</span>
+          </label>
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+          <button type="submit" style="flex: 1; padding: 12px; background: #c1612f; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+            Save Customer
+          </button>
+          <button type="button" onclick="closeModal('editModal')" style="padding: 12px 20px; background: #999; color: white; border: none; border-radius: 8px; cursor: pointer;">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'https://ldcninwmmj.execute-api.eu-central-1.amazonaws.com';
+    let allCustomers = [];
+    
+    // Student credentials (hash these in production!)
+    const VALID_USERS = {
+      'student': '',
+      'admin': ''
+    };
+
+    // Check if already logged in
+    function checkAuth() {
+      const user = sessionStorage.getItem('adminUser');
+      if (user) {
+        showDashboard(user);
+      }
+    }
+
+    // Handle login
+    function handleLogin(event) {
+      event.preventDefault();
+      
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errorMsg = document.getElementById('loginError');
+      
+      if (VALID_USERS[username] && VALID_USERS[username] === password) {
+        sessionStorage.setItem('adminUser', username);
+        showDashboard(username);
+        errorMsg.textContent = '';
+      } else {
+        errorMsg.textContent = '❌ Invalid username or password';
+      }
+    }
+
+    // Show dashboard after login
+    function showDashboard(username) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboard').classList.add('show');
+      document.getElementById('currentUser').textContent = username;
+      
+      // Load data
+      loadStats();
+      loadCustomers();
+    }
+
+    // Handle logout
+    function handleLogout() {
+      sessionStorage.removeItem('adminUser');
+      location.reload();
+    }
+
+    // Load statistics
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_BASE}/admin/stats`);
+        const data = await response.json();
+        
+        document.getElementById('totalCustomers').textContent = data.totalCustomers;
+        document.getElementById('recentRegistrations').textContent = data.recentRegistrations;
+        document.getElementById('marketingConsent').textContent = data.consentStatistics.marketingConsent;
+        document.getElementById('analyticsConsent').textContent = data.consentStatistics.analyticsConsent;
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    // Load all customers
+    async function loadCustomers() {
+      try {
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
+        
+        const response = await fetch(`${API_BASE}/admin/customers?limit=1000`);
+        const data = await response.json();
+        allCustomers = data.customers;
+        
+        renderCustomers(allCustomers);
+      } catch (error) {
+        console.error('Error loading customers:', error);
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="empty-state">Error loading customers</td></tr>';
+      }
+    }
+
+    // Render customers to table
+    function renderCustomers(customers) {
+      const tbody = document.getElementById('customersList');
+      
+      if (customers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No customers found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = customers.map(c => `
+        <tr>
+          <td><strong>${c.first_name} ${c.last_name}</strong></td>
+          <td>${c.email}</td>
+          <td>${c.city || '-'}</td>
+          <td><span class="badge ${c.consent_marketing ? 'badge-yes' : 'badge-no'}">${c.consent_marketing ? '✓ Yes' : '✗ No'}</span></td>
+          <td><span class="badge ${c.consent_analytics ? 'badge-yes' : 'badge-no'}">${c.consent_analytics ? '✓ Yes' : '✗ No'}</span></td>
+          <td>${new Date(c.created_at).toLocaleDateString('de-DE')}</td>
+          <td>
+            <button onclick="viewDetails('${c.customer_id}')" class="btn-small" style="margin-right: 5px;">View</button>
+            <button onclick="editCustomer('${c.customer_id}')" class="btn-small" style="background: #5c3b24; margin-right: 5px;">Edit</button>
+            <button onclick="deleteCustomer('${c.customer_id}', '${c.email}')" class="btn-small" style="background: #c1612f;">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Search customers
+    async function searchCustomers() {
+      const email = document.getElementById('searchInput').value.trim();
+      
+      if (!email) {
+        return loadCustomers();
+      }
+      
+      try {
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Searching...</td></tr>';
+        
+        const response = await fetch(`${API_BASE}/admin/search?email=${encodeURIComponent(email)}`);
+        const data = await response.json();
+        
+        renderCustomers(data.customers);
+      } catch (error) {
+        console.error('Error searching:', error);
+        document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="empty-state">Error searching customers</td></tr>';
+      }
+    }
+
+    // View customer details
+    async function viewDetails(customerId) {
+      try {
+        const response = await fetch(`${API_BASE}/admin/customers/${customerId}`);
+        const data = await response.json();
+        const customer = data.customer;
+        
+        document.getElementById('modalContent').innerHTML = `
+          <h2 style="margin-bottom: 20px; color: #2b1a12;">Customer Details</h2>
+          
+          <div class="detail-row">
+            <div class="detail-label">Name:</div>
+            <div>${customer.first_name} ${customer.last_name}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Email:</div>
+            <div>${customer.email}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Phone:</div>
+            <div>${customer.phone || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Address:</div>
+            <div>${customer.address_line1 || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">City:</div>
+            <div>${customer.city || '-'} ${customer.postal_code || ''}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Country:</div>
+            <div>${customer.country || '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Marketing Consent:</div>
+            <div><span class="badge ${customer.consent_marketing ? 'badge-yes' : 'badge-no'}">${customer.consent_marketing ? '✓ Yes' : '✗ No'}</span></div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Analytics Consent:</div>
+            <div><span class="badge ${customer.consent_analytics ? 'badge-yes' : 'badge-no'}">${customer.consent_analytics ? '✓ Yes' : '✗ No'}</span></div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Consent Date:</div>
+            <div>${customer.consent_date ? new Date(customer.consent_date).toLocaleString('de-DE') : '-'}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Registered:</div>
+            <div>${new Date(customer.created_at).toLocaleString('de-DE')}</div>
+          </div>
+          
+          <div class="detail-row">
+            <div class="detail-label">Last Updated:</div>
+            <div>${new Date(customer.updated_at).toLocaleString('de-DE')}</div>
+          </div>
+          
+          <h3 style="margin-top: 30px; margin-bottom: 15px; color: #2b1a12;">Audit Log (${data.auditLogs.length} entries)</h3>
+          ${data.auditLogs.slice(0, 10).map(log => `
+            <div class="audit-log">
+              <strong>${log.action}</strong> by ${log.performed_by} 
+              <span style="float: right; color: #999;">${new Date(log.timestamp).toLocaleString('de-DE')}</span>
+              ${log.details ? `<br><small style="color: #666;">${JSON.stringify(log.details)}</small>` : ''}
+            </div>
+          `).join('')}
+        `;
+        
+        document.getElementById('detailModal').classList.add('show');
+      } catch (error) {
+        console.error('Error loading details:', error);
+        alert('Error loading customer details');
+      }
+    }
+
+    // Close modal
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('show');
+    }
+    
+    // Show add customer modal
+    function showAddCustomerModal() {
+      document.getElementById('editModalTitle').textContent = 'Add New Customer';
+      document.getElementById('customerForm').reset();
+      document.getElementById('editCustomerId').value = '';
+      document.getElementById('editModal').classList.add('show');
+    }
+    
+    // Edit customer
+    async function editCustomer(customerId) {
+      try {
+        const response = await fetch(`${API_BASE}/admin/customers/${customerId}`);
+        const data = await response.json();
+        const customer = data.customer;
+        
+        document.getElementById('editModalTitle').textContent = 'Edit Customer';
+        document.getElementById('editCustomerId').value = customer.customer_id;
+        document.getElementById('editFirstName').value = customer.first_name;
+        document.getElementById('editLastName').value = customer.last_name;
+        document.getElementById('editEmail').value = customer.email;
+        document.getElementById('editPhone').value = customer.phone || '';
+        document.getElementById('editCity').value = customer.city || '';
+        document.getElementById('editPostalCode').value = customer.postal_code || '';
+        document.getElementById('editAddress').value = customer.address_line1 || '';
+        document.getElementById('editConsentMarketing').checked = customer.consent_marketing;
+        document.getElementById('editConsentAnalytics').checked = customer.consent_analytics;
+        
+        document.getElementById('editModal').classList.add('show');
+      } catch (error) {
+        console.error('Error loading customer:', error);
+        alert('Error loading customer details');
+      }
+    }
+    
+    // Save customer (create or update)
+    async function saveCustomer(event) {
+      event.preventDefault();
+      
+      const customerId = document.getElementById('editCustomerId').value;
+      const customerData = {
+        firstName: document.getElementById('editFirstName').value.trim(),
+        lastName: document.getElementById('editLastName').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim() || null,
+        city: document.getElementById('editCity').value.trim() || null,
+        postalCode: document.getElementById('editPostalCode').value.trim() || null,
+        address: document.getElementById('editAddress').value.trim() || null,
+        country: 'DE',
+        consentMarketing: document.getElementById('editConsentMarketing').checked,
+        consentAnalytics: document.getElementById('editConsentAnalytics').checked
+      };
+      
+      try {
+        let response;
+        if (customerId) {
+          // Update existing customer
+          response = await fetch(`${API_BASE}/customers/${customerId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(customerData)
+          });
+        } else {
+          // Create new customer
+          response = await fetch(`${API_BASE}/customers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(customerData)
+          });
+        }
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          alert(customerId ? '✅ Customer updated successfully!' : '✅ Customer created successfully!');
+          closeModal('editModal');
+          loadCustomers();
+          loadStats();
+        } else {
+          alert('❌ Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        console.error('Error saving customer:', error);
+        alert('❌ Error saving customer');
+      }
+    }
+    
+    // Delete customer (GDPR erasure)
+    async function deleteCustomer(customerId, email) {
+      if (!confirm(`⚠️ Delete customer ${email}?\n\nThis will:\n- Anonymize all personal data\n- Mark as deleted (GDPR compliant)\n- Cannot be undone\n\nAre you sure?`)) {
+        return;
+      }
+      
+      try {
+        const response = await fetch(`${API_BASE}/customers/${customerId}`, {
+          method: 'DELETE'
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          alert('✅ Customer deleted successfully (GDPR anonymization applied)');
+          loadCustomers();
+          loadStats();
+        } else {
+          alert('❌ Error: ' + (result.error || 'Unknown error'));
+        }
+      } catch (error) {
+        console.error('Error deleting customer:', error);
+        alert('❌ Error deleting customer');
+      }
+    }
+
+    // Export to CSV
+    function exportToCSV() {
+      if (allCustomers.length === 0) {
+        alert('No customers to export. Please load customers first.');
+        return;
+      }
+      
+      const csv = [
+        ['First Name', 'Last Name', 'Email', 'Phone', 'City', 'Postal Code', 'Marketing Consent', 'Analytics Consent', 'Created At'].join(','),
+        ...allCustomers.map(c => [
+          c.first_name,
+          c.last_name,
+          c.email,
+          c.phone || '',
+          c.city || '',
+          c.postal_code || '',
+          c.consent_marketing ? 'Yes' : 'No',
+          c.consent_analytics ? 'Yes' : 'No',
+          new Date(c.created_at).toLocaleString('de-DE')
+        ].join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `nordvik_customers_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+    }
+
+    // Enter key to search
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchCustomers();
+    });
+
+    // Close modal on background click
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeModal('detailModal');
+    });
+    
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editModal') closeModal('editModal');
+    });
+
+    // Check auth on page load
+    checkAuth();
+  </script>
+</body>
+</html>

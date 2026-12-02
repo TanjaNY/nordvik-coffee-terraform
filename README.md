@@ -40,58 +40,119 @@ This project demonstrates a complete cloud infrastructure setup for a coffee sho
 
 ## 🏗️ Architecture
 
-### Core Components
+### Core Components - Complete Architecture
 
 ```
-┌─────────────┐
-│   User      │
-└──────┬──────┘
-       │
-       ▼
-┌─────────────────────────────────────────┐
-│  Route53 DNS                            │
-│  - nordvik-coffee.click                 │
-│  - www.nordvik-coffee.click             │
-└──────┬──────────────────────────────────┘
-       │
-       ▼
-┌─────────────────────────────────────────┐
-│  CloudFront Distribution (CDN)          │
-│  - HTTPS/TLS 1.2                        │
-│  - Global edge locations                │
-│  - ACM SSL Certificate                  │
-│  - DDoS protection (Shield)             │
-└──────┬──────────────────────────────────┘
-       │
-       ▼
-┌─────────────────────────────────────────┐
-│  S3 Bucket (Private)                    │
-│  - HTML/CSS/JavaScript                  │
-│  - Origin Access Control (OAC)          │
-└──────┬──────────────────────────────────┘
-       │
-       │ (Reviews Feature)
-       ▼
-┌─────────────────────────────────────────┐
-│  API Gateway (HTTP API)                 │
-│  - POST /reviews (submit review)        │
-│  - GET /reviews (fetch stats)           │
-└──────┬──────────────────────────────────┘
-       │
-       ▼
-┌─────────────────────────────────────────┐
-│  Lambda Function (Python)               │
-│  - Process reviews                      │
-│  - Calculate statistics                 │
-└──────┬──────────────────────────────────┘
-       │
-       ▼
-┌─────────────────────────────────────────┐
-│  DynamoDB Table                         │
-│  - Store reviews                        │
-│  - Point-in-Time Recovery enabled       │
-└─────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────┐
+                    │                 🌐 INTERNET USERS                       │
+                    │  👥 Website Visitors   |   🎓 Students (Admin Access)  │
+                    └─────────────┬─────────────────────┬─────────────────────┘
+                                  │                     │
+                    ┌─────────────▼─────────┐  ┌────────▼──────────────────┐
+                    │  Route53 DNS          │  │  Route53 DNS              │
+                    │  nordvik-coffee.click │  │  admin.nordvik-coffee.click│
+                    │  www.nordvik-coffee   │  │                           │
+                    └─────────────┬─────────┘  └────────┬──────────────────┘
+                                  │                     │
+                    ┌─────────────▼─────────┐  ┌────────▼──────────────────┐
+                    │ ☁️ CloudFront CDN      │  │ ☁️ CloudFront CDN          │
+                    │ (Main Website)        │  │ (Admin Dashboard)         │
+                    │ - HTTPS/TLS 1.2       │  │ - HTTPS/TLS 1.2           │
+                    │ - Global CDN          │  │ - Student Access Only     │
+                    │ - ACM Certificate     │  │ - Username/Password       │
+                    │ - DDoS Protection     │  │ - Full CRUD Operations    │
+                    └─────────────┬─────────┘  └────────┬──────────────────┘
+                                  │                     │
+                    ┌─────────────▼─────────┐  ┌────────▼──────────────────┐
+                    │ 📦 S3 Bucket (OAC)    │  │ 📦 S3 Bucket (OAC)        │
+                    │ nordvik-coffee-site   │  │ student-admin-dashboard   │
+                    │ - index.html          │  │ - admin_dashboard.html    │
+                    │ - CSS/JavaScript      │  │ - Login Protected         │
+                    └─────────────┬─────────┘  └────────┬──────────────────┘
+                                  │                     │
+                                  └─────────┬───────────┘
+                                            │
+                              ┌─────────────▼─────────────────────┐
+                              │  🔌 API Gateway (HTTP API)        │
+                              │  ldcninwmmj.execute-api           │
+                              │  ┌──────────────────────────────┐ │
+                              │  │ /reviews (POST/GET)          │ │
+                              │  │ /customers (CRUD)            │ │
+                              │  │ /admin/customers (List)      │ │
+                              │  │ /admin/stats (Analytics)     │ │
+                              │  │ /admin/search (Query)        │ │
+                              │  └──────────────────────────────┘ │
+                              │  - CORS Enabled                   │
+                              │  - Request Validation             │
+                              └─────────────┬─────────────────────┘
+                                            │
+            ┌───────────────┬───────────────┼───────────────┬───────────────┐
+            │               │               │               │               │
+    ┌───────▼──────┐ ┌──────▼──────┐ ┌─────▼─────┐ ┌──────▼──────┐ ┌──────▼──────┐
+    │ ⚡ Lambda    │ │ ⚡ Lambda    │ │ ⚡ Lambda  │ │ ⚡ Lambda    │ │ ⚡ Lambda    │
+    │   Reviews   │ │  Customers  │ │   Admin   │ │   Init DB   │ │   RDS       │
+    │   Handler   │ │   Handler   │ │  Handler  │ │   (Setup)   │ │  Scheduler  │
+    │             │ │             │ │           │ │             │ │             │
+    │ DynamoDB    │ │ RDS CRUD    │ │ RDS Query │ │ Initialize  │ │ Start/Stop  │
+    │ Operations  │ │ Full Access │ │ Analytics │ │ Tables      │ │ Mon-Fri 9-9 │
+    └───────┬─────┘ └──────┬──────┘ └─────┬─────┘ └──────┬──────┘ └──────┬──────┘
+            │               │               │               │               │
+            │      ┌────────┴───────────────┴───────────────┘               │
+            │      │        🔒 VPC PRIVATE NETWORK                          │
+            │      │        (Subnets in 2 AZs)                              │
+            │      │        ┌──────────────────────┐                        │
+            │      │        │ 🔐 VPC Endpoint      │                        │
+            │      │        │ Secrets Manager      │                        │
+            │      │        │ (No Internet Access) │                        │
+            │      │        └──────────┬───────────┘                        │
+            │      │                   │                                    │
+            │      │        ┌──────────▼───────────┐                        │
+            │      │        │ 🗝️ Secrets Manager   │                        │
+            │      └────────┤ DB Password (AES-256)│                        │
+            │               └──────────┬───────────┘                        │
+            │                          │                                    │
+            │                          │  ┌──────────────────────┐         │
+            │                          └──► 🔑 KMS Encryption    │         │
+            │                             │ Customer Master Key  │◄────────┘
+            │                             └──────────┬───────────┘
+            │                                        │
+    ┌───────▼─────────┐              ┌──────────────▼────────────┐
+    │ 💾 DynamoDB     │              │ 🗄️ RDS PostgreSQL 16.16   │
+    │ reviews table   │              │ nordvik_coffee             │
+    │                 │              │                            │
+    │ - Product       │              │ Tables:                    │
+    │   Reviews       │              │ - customers (GDPR)         │
+    │ - Ratings       │              │ - audit_logs (Compliance)  │
+    │ - Point-in-Time │              │                            │
+    │   Recovery      │              │ Security:                  │
+    │                 │              │ - VPC Isolated             │
+    │ NoSQL           │              │ - KMS Encrypted            │
+    │ (Simple Data)   │              │ - Multi-AZ Backups         │
+    │                 │              │ - Automated Snapshots      │
+    └─────────────────┘              │                            │
+                                     │ 📅 Scheduler:              │
+                                     │ Mon-Fri 9AM-9PM CET        │
+                                     │ (54% cost savings!)        │
+                                     └────────────────────────────┘
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                        📊 MONITORING & COST                          │
+    │  ┌────────────────┐  ┌────────────────┐  ┌──────────────────────┐  │
+    │  │ CloudWatch     │  │ AWS Budgets    │  │ EventBridge Rules    │  │
+    │  │ Lambda Logs    │  │ $10/month      │  │ RDS Start/Stop       │  │
+    │  │ All Functions  │  │ 80% Alert      │  │ Automated Schedule   │  │
+    │  └────────────────┘  └────────────────┘  └──────────────────────┘  │
+    └──────────────────────────────────────────────────────────────────────┘
 ```
+
+**Key Features:**
+- **Dual Frontend**: Public website + Student admin dashboard
+- **5 Lambda Functions**: Reviews, Customers API, Admin API, DB Init, RDS Scheduler
+- **2 Databases**: DynamoDB (simple reviews) + RDS PostgreSQL (complex customer data)
+- **GDPR Compliant**: Audit logs, data anonymization, consent management
+- **Cost Optimized**: RDS runs Mon-Fri 9AM-9PM (saves 54%)
+- **Secure**: VPC isolation, encryption at rest/transit, secrets management
+- **Student Access**: Web-based admin panel (no AWS credentials needed)
 
 ### CI/CD Pipeline
 

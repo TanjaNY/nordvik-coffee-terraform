@@ -172,18 +172,21 @@ This project demonstrates a complete cloud infrastructure setup for a coffee sho
        ▼
 ┌─────────────────────────────────────────┐
 │  GitHub Actions Workflow                │
-│  - Terraform validation                 │
-│  - Terraform plan                       │
-│  - Terraform apply                      │
+│  - Terraform format check & validation  │
+│  - Terraform plan (read-only)           │
+│  - Plan posted as PR comment            │
 └──────┬──────────────────────────────────┘
        │
        ▼ (OIDC Authentication)
 ┌─────────────────────────────────────────┐
 │  AWS Account                            │
 │  - IAM Role assumption                  │
-│  - Infrastructure deployment            │
+│  - Reads current state for the plan     │
 └─────────────────────────────────────────┘
 ```
+
+The pipeline never changes infrastructure on its own. Changes are reviewed
+in the plan output and applied manually by the project maintainer.
 
 ## 🛠️ Technology Stack
 
@@ -231,14 +234,16 @@ nordvik-coffee-terraform/
 
 ## 🚀 Quick Start
 
-### Automated Deployment (CI/CD)
+### CI/CD (plan only)
 
-Every push to the `main` branch automatically:
-1. ✅ Validates Terraform configuration
-2. ✅ Runs `terraform plan`
-3. ✅ Applies changes to AWS infrastructure
+Every push to `main` and every pull request against `main` runs a GitHub Actions workflow that:
+1. ✅ Checks formatting and validates the Terraform configuration
+2. ✅ Runs `terraform plan` and posts the result as a PR comment
+3. ⛔ Does **not** apply anything: the apply job is deliberately disabled
 
-**No manual intervention required!**
+Deployment to AWS is a separate, manual step done by the project maintainer
+after the plan has been reviewed. This keeps the infrastructure safe from
+accidental or unreviewed changes.
 
 ## 🔐 Security Features
 
@@ -443,17 +448,18 @@ aws acm list-certificates --region us-east-1 --query "CertificateSummaryList[?Do
    git commit -m "Description of changes"
    git push
    ```
-3. GitHub Actions automatically applies changes
+3. GitHub Actions runs `terraform plan`; review the output in the workflow run or PR comment
+4. The maintainer applies the reviewed change to AWS
 
 ### Update Lambda Function
 
 1. Edit `lambda_src/lambda_function.py`
-2. Commit and push - automatic deployment via CI/CD
+2. Commit and push - CI/CD validates and plans the change; the maintainer deploys it
 
 ### Update Website
 
 1. Edit `website/index.html.tpl`
-2. Commit and push - automatic deployment via CI/CD
+2. Commit and push - CI/CD validates and plans the change; the maintainer deploys it
 
 ## 🐛 Troubleshooting
 
@@ -506,7 +512,7 @@ This project is **specifically designed for education** - learn production-ready
 
 1. **Serverless Architecture** - Hands-on with Lambda, API Gateway, DynamoDB, RDS
 2. **Infrastructure as Code** - Master Terraform with real production patterns
-3. **DevOps CI/CD** - GitHub Actions, automated deployments, GitOps workflows
+3. **DevOps CI/CD** - GitHub Actions, OIDC, plan-on-PR review workflows
 4. **Security** - IAM, OIDC, VPC, encryption, secrets management
 5. **Cost Optimization** - Real strategies saving 82% (perfect for students!)
 6. **GDPR Compliance** - Data protection, privacy, audit trails

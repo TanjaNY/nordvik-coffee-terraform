@@ -41,3 +41,7 @@ response.json
 
 # Bucket policy temp file
 bucket-policy.json
+
+# Python
+__pycache__/
+*.pyc

@@ -359,15 +359,14 @@
     <p class="subtitle">Nordvik Coffee Database Management</p>
     
     <form class="login-form" onsubmit="handleLogin(event)">
-      <input type="text" id="username" placeholder="Username" required autocomplete="username">
-      <input type="password" id="password" placeholder="Password" required autocomplete="current-password">
+      <input type="password" id="adminToken" placeholder="Admin access token" required autocomplete="off">
       <button type="submit">Login</button>
       <div class="error-msg" id="loginError"></div>
     </form>
     
     <p style="margin-top: 30px; font-size: 12px; color: #999;">
       🎓 For educational purposes only<br>
-      Contact your instructor for credentials
+      Contact your instructor for the access token
     </p>
   </div>
 
@@ -523,34 +522,54 @@
     const API_BASE = 'https://ldcninwmmj.execute-api.eu-central-1.amazonaws.com';
     let allCustomers = [];
     
-    // Student credentials (hash these in production!)
-    const VALID_USERS = {
-      'student': '',
-      'admin': ''
-    };
+    // No credentials live in this file. The admin token is checked by the
+    // API Gateway Lambda authorizer; it is kept only in this browser tab
+    // (sessionStorage) and is gone when the tab is closed.
+    const TOKEN_KEY = 'adminToken';
+
+    // fetch() wrapper that sends the token and logs out if it is rejected
+    async function authFetch(url, options = {}) {
+      const token = sessionStorage.getItem(TOKEN_KEY);
+      const headers = { ...(options.headers || {}), 'Authorization': `Bearer ${token}` };
+      const response = await fetch(url, { ...options, headers });
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        document.getElementById('loginError').textContent = '❌ Token invalid or expired';
+        document.getElementById('dashboard').classList.remove('show');
+        document.getElementById('loginScreen').style.display = '';
+        throw new Error('Unauthorized');
+      }
+      return response;
+    }
 
     // Check if already logged in
     function checkAuth() {
-      const user = sessionStorage.getItem('adminUser');
-      if (user) {
-        showDashboard(user);
+      if (sessionStorage.getItem(TOKEN_KEY)) {
+        showDashboard('admin');
       }
     }
 
-    // Handle login
-    function handleLogin(event) {
+    // Handle login: verify the token against the API before showing anything
+    async function handleLogin(event) {
       event.preventDefault();
-      
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
+
+      const token = document.getElementById('adminToken').value.trim();
       const errorMsg = document.getElementById('loginError');
-      
-      if (VALID_USERS[username] && VALID_USERS[username] === password) {
-        sessionStorage.setItem('adminUser', username);
-        showDashboard(username);
-        errorMsg.textContent = '';
-      } else {
-        errorMsg.textContent = '❌ Invalid username or password';
+      errorMsg.textContent = '';
+
+      try {
+        const response = await fetch(`${API_BASE}/admin/stats`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!response.ok) {
+          errorMsg.textContent = '❌ Invalid access token';
+          return;
+        }
+        sessionStorage.setItem(TOKEN_KEY, token);
+        document.getElementById('adminToken').value = '';
+        showDashboard('admin');
+      } catch (error) {
+        errorMsg.textContent = '❌ Could not reach the API';
       }
     }
 
@@ -567,14 +586,14 @@
 
     // Handle logout
     function handleLogout() {
-      sessionStorage.removeItem('adminUser');
+      sessionStorage.removeItem(TOKEN_KEY);
       location.reload();
     }
 
     // Load statistics
     async function loadStats() {
       try {
-        const response = await fetch(`${API_BASE}/admin/stats`);
+        const response = await authFetch(`${API_BASE}/admin/stats`);
         const data = await response.json();
         
         document.getElementById('totalCustomers').textContent = data.totalCustomers;
@@ -591,7 +610,7 @@
       try {
         document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Loading...</td></tr>';
         
-        const response = await fetch(`${API_BASE}/admin/customers?limit=1000`);
+        const response = await authFetch(`${API_BASE}/admin/customers?limit=1000`);
         const data = await response.json();
         allCustomers = data.customers;
         
@@ -639,7 +658,7 @@
       try {
         document.getElementById('customersList').innerHTML = '<tr><td colspan="7" class="loading">Searching...</td></tr>';
         
-        const response = await fetch(`${API_BASE}/admin/search?email=${encodeURIComponent(email)}`);
+        const response = await authFetch(`${API_BASE}/admin/search?email=${encodeURIComponent(email)}`);
         const data = await response.json();
         
         renderCustomers(data.customers);
@@ -652,7 +671,7 @@
     // View customer details
     async function viewDetails(customerId) {
       try {
-        const response = await fetch(`${API_BASE}/admin/customers/${customerId}`);
+        const response = await authFetch(`${API_BASE}/admin/customers/${customerId}`);
         const data = await response.json();
         const customer = data.customer;
         
@@ -747,7 +766,7 @@
     // Edit customer
     async function editCustomer(customerId) {
       try {
-        const response = await fetch(`${API_BASE}/admin/customers/${customerId}`);
+        const response = await authFetch(`${API_BASE}/admin/customers/${customerId}`);
         const data = await response.json();
         const customer = data.customer;
         
@@ -792,14 +811,14 @@
         let response;
         if (customerId) {
           // Update existing customer
-          response = await fetch(`${API_BASE}/customers/${customerId}`, {
+          response = await authFetch(`${API_BASE}/customers/${customerId}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(customerData)
           });
         } else {
           // Create new customer
-          response = await fetch(`${API_BASE}/customers`, {
+          response = await authFetch(`${API_BASE}/customers`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(customerData)
@@ -829,7 +848,7 @@
       }
       
       try {
-        const response = await fetch(`${API_BASE}/customers/${customerId}`, {
+        const response = await authFetch(`${API_BASE}/customers/${customerId}`, {
           method: 'DELETE'
         });
         

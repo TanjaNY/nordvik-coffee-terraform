@@ -231,41 +231,6 @@ nordvik-coffee-terraform/
 
 ## 🚀 Quick Start
 
-### Prerequisites
-
-- AWS Account with appropriate permissions
-- AWS CLI configured (`aws login`)
-- Terraform >= 1.5.0 installed
-- Git installed
-
-### Local Deployment
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/TanjaNY/nordvik-coffee-terraform.git
-   cd nordvik-coffee-terraform
-   ```
-
-2. **Initialize Terraform**
-   ```bash
-   terraform init
-   ```
-
-3. **Review the plan**
-   ```bash
-   terraform plan
-   ```
-
-4. **Apply the infrastructure**
-   ```bash
-   terraform apply
-   ```
-
-5. **Get the website URL**
-   ```bash
-   terraform output website_url
-   ```
-
 ### Automated Deployment (CI/CD)
 
 Every push to the `main` branch automatically:

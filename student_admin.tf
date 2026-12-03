@@ -157,15 +157,13 @@ output "student_credentials" {
     URL: https://admin.${var.domain_name}
     (or: https://${aws_cloudfront_distribution.student_admin.domain_name})
     
-    Default Credentials:
-    -------------------
-    Username: student
-    Password: (removed)
-    
-    Admin Access:
-    -------------
-    Username: admin
-    Password: (removed)
+    Access token (no passwords in code):
+    ------------------------------------
+    Get the current token with:
+      aws secretsmanager get-secret-value \
+        --secret-id ${aws_secretsmanager_secret.admin_api_token.name} \
+        --query SecretString --output text
+    Rotate it: terraform apply -replace=random_password.admin_api_token
     
     ⚠️  IMPORTANT FOR STUDENTS:
     - This is test data only (no real customers)

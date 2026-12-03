@@ -55,6 +55,39 @@ def validate_email(email):
     pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
     return re.match(pattern, email) is not None
 
+# --- Input validation -------------------------------------------------------
+# Every field is user-supplied and later shown in the admin dashboard, so we
+# enforce types and maximum lengths before anything reaches the database.
+FIELD_LIMITS = {
+    'firstName': 100,
+    'lastName': 100,
+    'phone': 30,
+    'address': 200,
+    'city': 100,
+    'postalCode': 20,
+}
+UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+COUNTRY_RE = re.compile(r'^[A-Z]{2}$')
+CONTROL_CHARS_RE = re.compile(r'[\x00-\x1f\x7f]')
+
+
+def clean_text(body, key):
+    """Return (value, error). Missing/None -> (None, None)."""
+    value = body.get(key)
+    if value is None:
+        return None, None
+    if not isinstance(value, str):
+        return None, f"{key} must be a string"
+    value = CONTROL_CHARS_RE.sub('', value).strip()
+    if len(value) > FIELD_LIMITS[key]:
+        return None, f"{key} must be at most {FIELD_LIMITS[key]} characters"
+    return value, None
+
+
+def is_valid_uuid(value):
+    return isinstance(value, str) and UUID_RE.match(value.lower()) is not None
+
+
 def log_audit(cursor, customer_id, action, details=None):
     """Log action for GDPR audit trail"""
     cursor.execute("""
@@ -66,19 +99,35 @@ def handle_create_customer(body):
     """POST /customers - Create new customer"""
     try:
         # Validate required fields
-        email = body.get('email', '').strip().lower()
-        if not email or not validate_email(email):
+        email = body.get('email', '')
+        if not isinstance(email, str):
             return _response(400, {"error": "Valid email is required"})
-        
-        first_name = body.get('firstName', '').strip()
-        last_name = body.get('lastName', '').strip()
-        
+        email = email.strip().lower()
+        if not email or len(email) > 254 or not validate_email(email):
+            return _response(400, {"error": "Valid email is required"})
+
+        fields = {}
+        for key in FIELD_LIMITS:
+            value, error = clean_text(body, key)
+            if error:
+                return _response(400, {"error": error})
+            fields[key] = value
+
+        first_name = fields['firstName']
+        last_name = fields['lastName']
         if not first_name or not last_name:
             return _response(400, {"error": "First name and last name are required"})
-        
-        # GDPR: Consent fields
+
+        country = body.get('country', 'DE')
+        if not isinstance(country, str) or not COUNTRY_RE.match(country.upper()):
+            return _response(400, {"error": "country must be a 2-letter ISO code"})
+        country = country.upper()
+
+        # GDPR: Consent fields (must be real booleans)
         consent_marketing = body.get('consentMarketing', False)
         consent_analytics = body.get('consentAnalytics', False)
+        if not isinstance(consent_marketing, bool) or not isinstance(consent_analytics, bool):
+            return _response(400, {"error": "Consent values must be true or false"})
         
         conn = get_db_connection()
         cursor = conn.cursor(cursor_factory=RealDictCursor)
@@ -101,8 +150,8 @@ def handle_create_customer(body):
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s)
         """, [
             customer_id, email, first_name, last_name,
-            body.get('phone'), body.get('address'), body.get('city'),
-            body.get('postalCode'), body.get('country', 'DE'),
+            fields['phone'], fields['address'], fields['city'],
+            fields['postalCode'], country,
             consent_marketing, consent_analytics,
             data_retention_expires_at
         ])
@@ -169,25 +218,26 @@ def handle_update_customer(customer_id, body):
         updates = []
         params = []
         
-        if 'firstName' in body:
-            updates.append("first_name = %s")
-            params.append(body['firstName'])
-        if 'lastName' in body:
-            updates.append("last_name = %s")
-            params.append(body['lastName'])
-        if 'phone' in body:
-            updates.append("phone = %s")
-            params.append(body['phone'])
-        if 'address' in body:
-            updates.append("address_line1 = %s")
-            params.append(body['address'])
-        if 'city' in body:
-            updates.append("city = %s")
-            params.append(body['city'])
-        if 'postalCode' in body:
-            updates.append("postal_code = %s")
-            params.append(body['postalCode'])
-        
+        columns = {
+            'firstName': 'first_name',
+            'lastName': 'last_name',
+            'phone': 'phone',
+            'address': 'address_line1',
+            'city': 'city',
+            'postalCode': 'postal_code',
+        }
+        for key, column in columns.items():
+            if key not in body:
+                continue
+            value, error = clean_text(body, key)
+            if error:
+                return _response(400, {"error": error})
+            if key in ('firstName', 'lastName') and not value:
+                return _response(400, {"error": f"{key} cannot be empty"})
+            # Column names come from the fixed dict above, never from input
+            updates.append(f"{column} = %s")
+            params.append(value)
+
         if not updates:
             return _response(400, {"error": "No fields to update"})
         
@@ -195,7 +245,7 @@ def handle_update_customer(customer_id, body):
         query = f"UPDATE customers SET {', '.join(updates)} WHERE customer_id = %s"
         cursor.execute(query, params)
         
-        log_audit(cursor, customer_id, 'UPDATE', {'fields': list(body.keys())})
+        log_audit(cursor, customer_id, 'UPDATE', {'fields': [k for k in columns if k in body]})
         conn.commit()
         
         return _response(200, {"message": "Customer updated successfully"})
@@ -295,6 +345,9 @@ def handle_update_consent(customer_id, body):
         
         consent_marketing = body.get('consentMarketing')
         consent_analytics = body.get('consentAnalytics')
+        for v in (consent_marketing, consent_analytics):
+            if v is not None and not isinstance(v, bool):
+                return _response(400, {"error": "Consent values must be true or false"})
         
         updates = []
         params = []
@@ -318,7 +371,7 @@ def handle_update_consent(customer_id, body):
         if cursor.rowcount == 0:
             return _response(404, {"error": "Customer not found"})
         
-        log_audit(cursor, customer_id, 'CONSENT_CHANGE', body)
+        log_audit(cursor, customer_id, 'CONSENT_CHANGE', {k: body[k] for k in ('consentMarketing', 'consentAnalytics') if k in body})
         conn.commit()
         
         return _response(200, {"message": "Consent preferences updated"})
@@ -336,9 +389,18 @@ def lambda_handler(event, context):
         http_method = event.get('requestContext', {}).get('http', {}).get('method', 'GET')
         path = event.get('requestContext', {}).get('http', {}).get('path', '')
         path_params = event.get('pathParameters', {})
-        body = json.loads(event.get('body', '{}')) if event.get('body') else {}
-        
+        path_params = path_params or {}
+        try:
+            body = json.loads(event.get('body') or '{}')
+        except (json.JSONDecodeError, TypeError):
+            return _response(400, {"error": "Invalid JSON body"})
+        if not isinstance(body, dict):
+            return _response(400, {"error": "JSON body must be an object"})
+
         customer_id = path_params.get('id')
+        if customer_id is not None and not is_valid_uuid(customer_id):
+            # Malformed ids never reach the database
+            return _response(404, {"error": "Customer not found"})
         
         # Route to appropriate handler
         if http_method == 'POST' and path == '/customers':

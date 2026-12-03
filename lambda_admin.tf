@@ -61,29 +61,41 @@ resource "aws_apigatewayv2_integration" "admin_lambda" {
   payload_format_version = "2.0"
 }
 
-# API Gateway routes for admin
+# API Gateway routes for admin (protected by the token authorizer in admin_auth.tf)
 resource "aws_apigatewayv2_route" "admin_customers_list" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "GET /admin/customers"
   target    = "integrations/${aws_apigatewayv2_integration.admin_lambda.id}"
+
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.admin.id
 }
 
 resource "aws_apigatewayv2_route" "admin_customers_get" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "GET /admin/customers/{id}"
   target    = "integrations/${aws_apigatewayv2_integration.admin_lambda.id}"
+
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.admin.id
 }
 
 resource "aws_apigatewayv2_route" "admin_stats" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "GET /admin/stats"
   target    = "integrations/${aws_apigatewayv2_integration.admin_lambda.id}"
+
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.admin.id
 }
 
 resource "aws_apigatewayv2_route" "admin_search" {
   api_id    = aws_apigatewayv2_api.reviews.id
   route_key = "GET /admin/search"
   target    = "integrations/${aws_apigatewayv2_integration.admin_lambda.id}"
+
+  authorization_type = "CUSTOM"
+  authorizer_id      = aws_apigatewayv2_authorizer.admin.id
 }
 
 # Lambda permission for API Gateway

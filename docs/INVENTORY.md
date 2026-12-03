@@ -171,16 +171,7 @@ aws s3api get-object --bucket nordvik-coffee-project-docs --key docs/README.md -
   - Risk assessment
 
 ### terraform-backup/terraform.tfstate
-- **Size**: 65,532 bytes
-- **Format**: JSON
-- **Last Modified**: 2026-11-04 14:11:27
-- **Contains**:
-  - 15 managed resources
-  - S3 bucket: nordvik-coffee-6d9ceed2
-  - DynamoDB table: nordvik-coffee-reviews
-  - Lambda: nordvik-coffee-reviews-handler
-  - API Gateway: ldcninwmmj
-- **Security**: Contains ARNs and IDs - treat as sensitive
+- **Removed**: State and plan files are no longer published (they contain secrets in plaintext). Public read is explicitly denied by the bucket policy in `documentation.tf`.
 
 ---
 

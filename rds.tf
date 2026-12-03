@@ -122,7 +122,9 @@ resource "aws_db_instance" "main" {
   auto_minor_version_upgrade = true
 
   # Deletion protection in production
-  deletion_protection = false # Set to true in production
+  # Protects customer data from an accidental `terraform destroy` or console
+  # delete. To really delete the DB, set this to false and apply first.
+  deletion_protection = true
 
   tags = {
     Name        = "${var.project_name}-rds"

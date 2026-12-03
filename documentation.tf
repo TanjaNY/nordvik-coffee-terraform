@@ -48,3 +48,41 @@ resource "aws_s3_bucket_lifecycle_configuration" "docs" {
     }
   }
 }
+
+# Public read for the documentation hub and the .tf copies - but Terraform
+# state, plans and tfvars must NEVER be readable: they contain secrets in
+# plaintext (e.g. the RDS master password and the admin API token).
+# The explicit Deny also overrides any public object ACL.
+resource "aws_s3_bucket_policy" "docs" {
+  bucket = aws_s3_bucket.project_docs.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "PublicReadDocs"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource = [
+          "${aws_s3_bucket.project_docs.arn}/docs/*",
+          "${aws_s3_bucket.project_docs.arn}/terraform-backup/*"
+        ]
+      },
+      {
+        Sid       = "DenyStateAndPlanFiles"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource = [
+          "${aws_s3_bucket.project_docs.arn}/*.tfstate",
+          "${aws_s3_bucket.project_docs.arn}/*.tfstate.*",
+          "${aws_s3_bucket.project_docs.arn}/*.tfvars",
+          "${aws_s3_bucket.project_docs.arn}/*tfplan*"
+        ]
+      }
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.docs]
+}

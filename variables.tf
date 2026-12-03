@@ -33,3 +33,15 @@ variable "rds_scheduler_enabled" {
   type        = bool
   default     = true
 }
+
+variable "api_throttle_rate_limit" {
+  description = "Steady-state requests per second allowed on the API (all clients combined)"
+  type        = number
+  default     = 10
+}
+
+variable "api_throttle_burst_limit" {
+  description = "Maximum burst of requests allowed on the API"
+  type        = number
+  default     = 20
+}

@@ -19,6 +19,11 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 # IAM Role that GitHub Actions will assume
+#
+# The workflow only runs `terraform plan`, so this role is READ-ONLY.
+# It used to have iam:CreateRole/PutRolePolicy/PassRole on "*", which allowed
+# anyone who could push to main to create an admin role (privilege escalation).
+# Deployments are done manually by the maintainer with their own credentials.
 resource "aws_iam_role" "github_actions" {
   name = "${var.project_name}-github-actions-role"
 
@@ -34,7 +39,12 @@ resource "aws_iam_role" "github_actions" {
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:TanjaNY/nordvik-coffee-terraform:ref:refs/heads/main"
+            # main = pushes to main; pull_request = PR plans from branches in
+            # this repo. PRs from forks never receive an OIDC token.
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:TanjaNY/nordvik-coffee-terraform:ref:refs/heads/main",
+              "repo:TanjaNY/nordvik-coffee-terraform:pull_request"
+            ]
           }
         }
       }
@@ -48,63 +58,44 @@ resource "aws_iam_role" "github_actions" {
   }
 }
 
-# Attach policies to allow GitHub Actions to manage infrastructure
-resource "aws_iam_role_policy" "github_actions_terraform" {
-  name = "${var.project_name}-github-terraform-policy"
+# Read access to everything Terraform needs to refresh state during plan
+resource "aws_iam_role_policy_attachment" "github_actions_readonly" {
+  role       = aws_iam_role.github_actions.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+# ReadOnlyAccess does not include secret values or the state bucket objects
+# explicitly, so grant exactly those - and nothing that can change resources.
+resource "aws_iam_role_policy" "github_actions_plan" {
+  name = "${var.project_name}-github-plan-policy"
   role = aws_iam_role.github_actions.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
+        Sid    = "ReadTerraformState"
         Effect = "Allow"
-        Action = [
-          # S3 permissions
-          "s3:*",
-          # DynamoDB permissions
-          "dynamodb:*",
-          # Lambda permissions
-          "lambda:*",
-          # API Gateway permissions
-          "apigateway:*",
-          # IAM permissions (limited)
-          "iam:GetRole",
-          "iam:GetRolePolicy",
-          "iam:GetPolicy",
-          "iam:GetPolicyVersion",
-          "iam:ListRolePolicies",
-          "iam:ListAttachedRolePolicies",
-          "iam:ListPolicyVersions",
-          "iam:CreateRole",
-          "iam:DeleteRole",
-          "iam:PutRolePolicy",
-          "iam:DeleteRolePolicy",
-          "iam:AttachRolePolicy",
-          "iam:DetachRolePolicy",
-          "iam:PassRole",
-          "iam:TagRole",
-          "iam:UntagRole",
-          # OIDC Provider permissions
-          "iam:GetOpenIDConnectProvider",
-          "iam:ListOpenIDConnectProviders",
-          "iam:CreateOpenIDConnectProvider",
-          "iam:DeleteOpenIDConnectProvider",
-          "iam:TagOpenIDConnectProvider",
-          "iam:UntagOpenIDConnectProvider",
-          # CloudWatch Logs
-          "logs:*",
-          # Budgets
-          "budgets:*",
-          # Route53
-          "route53:*",
-          # ACM
-          "acm:*",
-          # CloudFront
-          "cloudfront:*",
-          # WAF
-          "wafv2:*"
+        Action = ["s3:GetObject", "s3:ListBucket"]
+        Resource = [
+          "arn:aws:s3:::nordvik-coffee-terraform-state",
+          "arn:aws:s3:::nordvik-coffee-terraform-state/*"
         ]
-        Resource = "*"
+      },
+      {
+        Sid    = "ReadProjectSecretsForRefresh"
+        Effect = "Allow"
+        Action = ["secretsmanager:GetSecretValue"]
+        Resource = [
+          aws_secretsmanager_secret.db_password.arn,
+          aws_secretsmanager_secret.admin_api_token.arn
+        ]
+      },
+      {
+        Sid      = "DecryptProjectKms"
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt"]
+        Resource = [aws_kms_key.rds.arn]
       }
     ]
   })

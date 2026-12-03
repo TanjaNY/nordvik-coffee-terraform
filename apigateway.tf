@@ -32,4 +32,12 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.reviews.id
   name        = "$default"
   auto_deploy = true
+
+  # Rate limiting for every route: caps how often anyone can invoke the
+  # Lambdas (and RDS) behind this API, so abuse can't run up the bill.
+  # Requests above the limit get HTTP 429.
+  default_route_settings {
+    throttling_rate_limit  = var.api_throttle_rate_limit
+    throttling_burst_limit = var.api_throttle_burst_limit
+  }
 }

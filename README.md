@@ -191,7 +191,7 @@ in the plan output and applied manually by the project maintainer.
 ## 🛠️ Technology Stack
 
 - **Cloud Provider**: AWS (Amazon Web Services)
-- **Infrastructure as Code**: Terraform (v1.5.0+)
+- **Infrastructure as Code**: Terraform (v1.7.0+)
 - **Programming Language**: Python 3.12 (Lambda)
 - **Frontend**: HTML, CSS, JavaScript
 - **CI/CD**: GitHub Actions
@@ -216,7 +216,7 @@ nordvik-coffee-terraform/
 │   └── index.html.tpl             # Website template
 ├── acm.tf                         # ACM SSL certificate
 ├── apigateway.tf                  # API Gateway configuration
-├── budgets.tf                     # AWS Budget alerts
+├── budgets.tf                     # Budget handed over to the AWS console (removed block)
 ├── cloudfront.tf                  # CloudFront CDN distribution
 ├── documentation.tf               # Documentation S3 bucket
 ├── dynamodb.tf                    # DynamoDB table

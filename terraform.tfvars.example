@@ -1,2 +1,0 @@
-# Copy to terraform.tfvars (gitignored) and fill in your own values.
-budget_alert_email = "you@example.com"

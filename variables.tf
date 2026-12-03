@@ -45,14 +45,3 @@ variable "api_throttle_burst_limit" {
   type        = number
   default     = 20
 }
-
-variable "budget_alert_email" {
-  description = "Email address that receives AWS budget alerts. Not stored in git: set it in terraform.tfvars (gitignored) or as TF_VAR_budget_alert_email."
-  type        = string
-  sensitive   = true
-
-  validation {
-    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.budget_alert_email))
-    error_message = "budget_alert_email must be a valid email address."
-  }
-}

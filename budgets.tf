@@ -1,46 +1,13 @@
-resource "aws_budgets_budget" "monthly_cost" {
-  name              = "${var.project_name}-monthly-budget"
-  budget_type       = "COST"
-  limit_amount      = "75"
-  limit_unit        = "USD"
-  time_unit         = "MONTHLY"
-  time_period_start = "2026-11-01_00:00"
+# The monthly budget is now managed directly in AWS (Billing console),
+# not by Terraform.
+#
+# This `removed` block makes Terraform forget the budget WITHOUT deleting it
+# in AWS. After the next successful `terraform apply`, this file can be
+# deleted. (Requires Terraform >= 1.7.)
+removed {
+  from = aws_budgets_budget.monthly_cost
 
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 80
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.budget_alert_email]
-  }
-
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 100
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.budget_alert_email]
-  }
-
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 120
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "ACTUAL"
-    subscriber_email_addresses = [var.budget_alert_email]
-  }
-
-  notification {
-    comparison_operator        = "GREATER_THAN"
-    threshold                  = 80
-    threshold_type             = "PERCENTAGE"
-    notification_type          = "FORECASTED"
-    subscriber_email_addresses = [var.budget_alert_email]
-  }
-
-  tags = {
-    Name        = "${var.project_name}-budget"
-    Environment = "production"
-    ManagedBy   = "Terraform"
+  lifecycle {
+    destroy = false
   }
 }

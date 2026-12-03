@@ -303,10 +303,7 @@ Advantage: We win on cost
 
 ### Set Up Budget Alerts
 
-Already configured in `budgets.tf`:
-- Warning at 80% ($60)
-- Alert at 100% ($75)
-- Critical at 120% ($90)
+Configured directly in the AWS Billing console (no longer managed by Terraform). Check current limits and alert thresholds under Billing → Budgets.
 
 ### Monthly Cost Review Checklist
 

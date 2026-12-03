@@ -49,9 +49,6 @@
 
 | # | File | Size | Direct Link |
 |---|------|------|-------------|
-| 18 | terraform.tfstate | 64.0 KB | https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/terraform.tfstate |
-| 19 | terraform.tfstate.backup | 64.0 KB | https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/terraform.tfstate.backup |
-| 20 | tfplan | 34.9 KB | https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/tfplan |
 | 21 | .terraform.lock.hcl | 3.6 KB | https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/.terraform.lock.hcl |
 | 22 | .gitignore | 67 B | https://nordvik-coffee-project-docs.s3.eu-central-1.amazonaws.com/terraform-backup/.gitignore |
 

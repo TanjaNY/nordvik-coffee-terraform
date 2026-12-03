@@ -49,11 +49,25 @@ resource "aws_security_group" "lambda" {
   description = "Security group for Lambda functions"
   vpc_id      = aws_vpc.main.id
 
+  # Lambdas in the VPC only need PostgreSQL and the Secrets Manager VPC
+  # endpoint. There is no NAT gateway, so nothing else is reachable anyway;
+  # restricting egress makes that explicit and blocks data exfiltration paths
+  # if one is ever added. (CIDR instead of the RDS SG id to avoid a
+  # Terraform dependency cycle with the RDS ingress rule.)
   egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+    description = "PostgreSQL to RDS inside the VPC"
+  }
+
+  egress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+    description = "HTTPS to VPC interface endpoints (Secrets Manager)"
   }
 
   tags = {

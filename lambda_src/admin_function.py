@@ -52,8 +52,13 @@ def _response(status_code, body_obj):
 def handle_list_customers(query_params):
     """GET /admin/customers - List all customers with pagination"""
     try:
-        limit = int(query_params.get('limit', '50'))
-        offset = int(query_params.get('offset', '0'))
+        try:
+            limit = int(query_params.get('limit', '50'))
+            offset = int(query_params.get('offset', '0'))
+        except ValueError:
+            return _response(400, {"error": "limit and offset must be integers"})
+        limit = max(1, min(limit, 1000))  # cap result size
+        offset = max(0, offset)
         search = query_params.get('search', '').strip()
         
         conn = get_db_connection()
@@ -247,7 +252,7 @@ def lambda_handler(event, context):
     try:
         http_method = event.get('requestContext', {}).get('http', {}).get('method', 'GET')
         path = event.get('requestContext', {}).get('http', {}).get('path', '')
-        path_params = event.get('pathParameters', {})
+        path_params = event.get('pathParameters') or {}
         query_params = event.get('queryStringParameters') or {}
         
         # Route to appropriate handler

@@ -527,6 +527,25 @@
     // (sessionStorage) and is gone when the tab is closed.
     const TOKEN_KEY = 'adminToken';
 
+    // Every value that comes from the database is user-supplied (anyone can
+    // register via POST /customers), so it must be escaped before it goes
+    // into HTML. Otherwise a name like <img onerror=...> would run code here.
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Spreadsheet apps execute cells starting with = + - @ as formulas.
+    function csvCell(value) {
+      let v = String(value ?? '');
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    }
+
     // fetch() wrapper that sends the token and logs out if it is rejected
     async function authFetch(url, options = {}) {
       const token = sessionStorage.getItem(TOKEN_KEY);
@@ -632,16 +651,16 @@
       
       tbody.innerHTML = customers.map(c => `
         <tr>
-          <td><strong>${c.first_name} ${c.last_name}</strong></td>
-          <td>${c.email}</td>
-          <td>${c.city || '-'}</td>
+          <td><strong>${esc(c.first_name)} ${esc(c.last_name)}</strong></td>
+          <td>${esc(c.email)}</td>
+          <td>${esc(c.city || '-')}</td>
           <td><span class="badge ${c.consent_marketing ? 'badge-yes' : 'badge-no'}">${c.consent_marketing ? '✓ Yes' : '✗ No'}</span></td>
           <td><span class="badge ${c.consent_analytics ? 'badge-yes' : 'badge-no'}">${c.consent_analytics ? '✓ Yes' : '✗ No'}</span></td>
-          <td>${new Date(c.created_at).toLocaleDateString('de-DE')}</td>
+          <td>${esc(new Date(c.created_at).toLocaleDateString('de-DE'))}</td>
           <td>
-            <button onclick="viewDetails('${c.customer_id}')" class="btn-small" style="margin-right: 5px;">View</button>
-            <button onclick="editCustomer('${c.customer_id}')" class="btn-small" style="background: #5c3b24; margin-right: 5px;">Edit</button>
-            <button onclick="deleteCustomer('${c.customer_id}', '${c.email}')" class="btn-small" style="background: #c1612f;">Delete</button>
+            <button data-action="view" data-id="${esc(c.customer_id)}" class="btn-small" style="margin-right: 5px;">View</button>
+            <button data-action="edit" data-id="${esc(c.customer_id)}" class="btn-small" style="background: #5c3b24; margin-right: 5px;">Edit</button>
+            <button data-action="delete" data-id="${esc(c.customer_id)}" data-email="${esc(c.email)}" class="btn-small" style="background: #c1612f;">Delete</button>
           </td>
         </tr>
       `).join('');
@@ -680,32 +699,32 @@
           
           <div class="detail-row">
             <div class="detail-label">Name:</div>
-            <div>${customer.first_name} ${customer.last_name}</div>
+            <div>${esc(customer.first_name)} ${esc(customer.last_name)}</div>
           </div>
           
           <div class="detail-row">
             <div class="detail-label">Email:</div>
-            <div>${customer.email}</div>
+            <div>${esc(customer.email)}</div>
           </div>
           
           <div class="detail-row">
             <div class="detail-label">Phone:</div>
-            <div>${customer.phone || '-'}</div>
+            <div>${esc(customer.phone || '-')}</div>
           </div>
           
           <div class="detail-row">
             <div class="detail-label">Address:</div>
-            <div>${customer.address_line1 || '-'}</div>
+            <div>${esc(customer.address_line1 || '-')}</div>
           </div>
           
           <div class="detail-row">
             <div class="detail-label">City:</div>
-            <div>${customer.city || '-'} ${customer.postal_code || ''}</div>
+            <div>${esc(customer.city || '-')} ${esc(customer.postal_code || '')}</div>
           </div>
           
           <div class="detail-row">
             <div class="detail-label">Country:</div>
-            <div>${customer.country || '-'}</div>
+            <div>${esc(customer.country || '-')}</div>
           </div>
           
           <div class="detail-row">
@@ -736,9 +755,9 @@
           <h3 style="margin-top: 30px; margin-bottom: 15px; color: #2b1a12;">Audit Log (${data.auditLogs.length} entries)</h3>
           ${data.auditLogs.slice(0, 10).map(log => `
             <div class="audit-log">
-              <strong>${log.action}</strong> by ${log.performed_by} 
+              <strong>${esc(log.action)}</strong> by ${esc(log.performed_by)} 
               <span style="float: right; color: #999;">${new Date(log.timestamp).toLocaleString('de-DE')}</span>
-              ${log.details ? `<br><small style="color: #666;">${JSON.stringify(log.details)}</small>` : ''}
+              ${log.details ? `<br><small style="color: #666;">${esc(JSON.stringify(log.details))}</small>` : ''}
             </div>
           `).join('')}
         `;
@@ -875,7 +894,7 @@
       }
       
       const csv = [
-        ['First Name', 'Last Name', 'Email', 'Phone', 'City', 'Postal Code', 'Marketing Consent', 'Analytics Consent', 'Created At'].join(','),
+        ['First Name', 'Last Name', 'Email', 'Phone', 'City', 'Postal Code', 'Marketing Consent', 'Analytics Consent', 'Created At'].map(csvCell).join(','),
         ...allCustomers.map(c => [
           c.first_name,
           c.last_name,
@@ -886,7 +905,7 @@
           c.consent_marketing ? 'Yes' : 'No',
           c.consent_analytics ? 'Yes' : 'No',
           new Date(c.created_at).toLocaleString('de-DE')
-        ].join(','))
+        ].map(csvCell).join(','))
       ].join('\n');
       
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -895,6 +914,17 @@
       link.download = `nordvik_customers_${new Date().toISOString().split('T')[0]}.csv`;
       link.click();
     }
+
+    // Row buttons: ids/emails are read from data-* attributes, never put into
+    // inline JavaScript, so a crafted value can't break out and run code.
+    document.getElementById('customersList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'view') viewDetails(id);
+      else if (btn.dataset.action === 'edit') editCustomer(id);
+      else if (btn.dataset.action === 'delete') deleteCustomer(id, btn.dataset.email);
+    });
 
     // Enter key to search
     document.getElementById('searchInput').addEventListener('keypress', (e) => {

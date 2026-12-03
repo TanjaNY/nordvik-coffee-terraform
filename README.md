@@ -152,7 +152,7 @@ This project demonstrates a complete cloud infrastructure setup for a coffee sho
 - **GDPR Compliant**: Audit logs, data anonymization, consent management
 - **Cost Optimized**: RDS runs Mon-Fri 9AM-9PM (saves 54%)
 - **Secure**: VPC isolation, encryption at rest/transit, secrets management
-- **Student Access**: Web-based admin panel (no AWS credentials needed)
+- **Student Access**: Web-based admin panel (no AWS credentials needed) — ⚠️ educational only, [not production-ready](docs/ADMIN-DASHBOARD-SECURITY.md)
 
 ### CI/CD Pipeline
 
@@ -246,6 +246,15 @@ after the plan has been reviewed. This keeps the infrastructure safe from
 accidental or unreviewed changes.
 
 ## 🔐 Security Features
+
+> ⚠️ **Admin dashboard: educational setup, not for production.**
+> The dashboard at `admin.nordvik-coffee.click` is protected by a single shared
+> access token. That blocks anonymous access, but there are no personal accounts,
+> no MFA, no per-role permissions and no per-person audit trail. Use it only with
+> test data. Before handling real customer data, switch to OIDC login with MFA
+> (Amazon Cognito or a company IdP), a JWT authorizer with role-based scopes, WAF
+> with an admin IP allowlist and per-user audit logging.
+> **Full analysis and production checklist:** [docs/ADMIN-DASHBOARD-SECURITY.md](docs/ADMIN-DASHBOARD-SECURITY.md)
 
 ### HTTPS/TLS
 - SSL certificate from AWS Certificate Manager (ACM)

@@ -17,6 +17,8 @@ env:
   AWS_ROLE_ARN: arn:aws:iam::581137949655:role/nordvik-coffee-github-actions-role
   TF_VERSION: 1.5.0
   TF_IN_AUTOMATION: "true"
+  # Personal email kept out of git; stored as a repository secret
+  TF_VAR_budget_alert_email: ${{ secrets.BUDGET_ALERT_EMAIL }}
 
 # Prevents two runs on the same branch from modifying state simultaneously
 concurrency:

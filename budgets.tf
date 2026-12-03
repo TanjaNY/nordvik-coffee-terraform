@@ -11,7 +11,7 @@ resource "aws_budgets_budget" "monthly_cost" {
     threshold                  = 80
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = ["ta.nyberg@gmail.com"]
+    subscriber_email_addresses = [var.budget_alert_email]
   }
 
   notification {
@@ -19,7 +19,7 @@ resource "aws_budgets_budget" "monthly_cost" {
     threshold                  = 100
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = ["ta.nyberg@gmail.com"]
+    subscriber_email_addresses = [var.budget_alert_email]
   }
 
   notification {
@@ -27,7 +27,7 @@ resource "aws_budgets_budget" "monthly_cost" {
     threshold                  = 120
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = ["ta.nyberg@gmail.com"]
+    subscriber_email_addresses = [var.budget_alert_email]
   }
 
   notification {
@@ -35,7 +35,7 @@ resource "aws_budgets_budget" "monthly_cost" {
     threshold                  = 80
     threshold_type             = "PERCENTAGE"
     notification_type          = "FORECASTED"
-    subscriber_email_addresses = ["ta.nyberg@gmail.com"]
+    subscriber_email_addresses = [var.budget_alert_email]
   }
 
   tags = {

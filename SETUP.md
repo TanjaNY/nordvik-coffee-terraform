@@ -367,7 +367,7 @@ terraform plan      # Review changes
 
 ### 4. Monitor Costs
 
-- Check AWS Budget alerts (sent to ta.nyberg@gmail.com)
+- Check AWS Budget alerts (sent to the address in `budget_alert_email`)
 - Review Cost Explorer monthly
 - Current budget: $75/month
 

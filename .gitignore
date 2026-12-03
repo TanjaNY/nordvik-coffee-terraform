@@ -45,3 +45,7 @@ bucket-policy.json
 # Python
 __pycache__/
 *.pyc
+
+# Local variable values (may contain personal data)
+*.tfvars
+!*.tfvars.example

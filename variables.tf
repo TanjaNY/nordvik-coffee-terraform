@@ -33,3 +33,15 @@ variable "rds_scheduler_enabled" {
   type        = bool
   default     = true
 }
+
+variable "secretsmanager_endpoint_enabled" {
+  description = "Keep the Secrets Manager interface VPC endpoint (~$16/month for 2 AZs). Only needed by the one-time init_db Lambda. Set to false after app_user has been created."
+  type        = bool
+  default     = true
+}
+
+variable "db_app_user" {
+  description = "PostgreSQL user the customers Lambda connects as via IAM authentication (created by init_db)"
+  type        = string
+  default     = "app_user"
+}

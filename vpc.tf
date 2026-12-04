@@ -66,6 +66,8 @@ resource "aws_security_group" "lambda" {
 
 # Security group for VPC endpoints
 resource "aws_security_group" "vpc_endpoints" {
+  count = var.secretsmanager_endpoint_enabled ? 1 : 0
+
   name        = "${var.project_name}-vpc-endpoints-sg"
   description = "Security group for VPC endpoints"
   vpc_id      = aws_vpc.main.id
@@ -90,13 +92,17 @@ resource "aws_security_group" "vpc_endpoints" {
   }
 }
 
-# Secrets Manager VPC Endpoint (for Lambda to access DB credentials)
+# Secrets Manager VPC Endpoint (only for the one-time init_db Lambda).
+# NOT free: billed per hour per AZ (~$16/month for 2 AZs). The customers Lambda
+# uses IAM database authentication and does not need Secrets Manager.
 resource "aws_vpc_endpoint" "secretsmanager" {
+  count = var.secretsmanager_endpoint_enabled ? 1 : 0
+
   vpc_id              = aws_vpc.main.id
   service_name        = "com.amazonaws.${var.aws_region}.secretsmanager"
   vpc_endpoint_type   = "Interface"
   subnet_ids          = aws_subnet.private[*].id
-  security_group_ids  = [aws_security_group.vpc_endpoints.id]
+  security_group_ids  = [aws_security_group.vpc_endpoints[0].id]
   private_dns_enabled = true
 
   tags = {
@@ -106,3 +112,14 @@ resource "aws_vpc_endpoint" "secretsmanager" {
 
 # Note: DynamoDB, S3, CloudWatch Logs work via AWS internal network without VPC endpoints
 # RDS is in VPC and doesn't need endpoint
+
+# Keep existing endpoint/SG when switching to count (no destroy/recreate)
+moved {
+  from = aws_security_group.vpc_endpoints
+  to   = aws_security_group.vpc_endpoints[0]
+}
+
+moved {
+  from = aws_vpc_endpoint.secretsmanager
+  to   = aws_vpc_endpoint.secretsmanager[0]
+}

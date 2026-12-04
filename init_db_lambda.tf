@@ -28,6 +28,7 @@ resource "aws_lambda_function" "init_db" {
   environment {
     variables = {
       DB_SECRET_ARN = aws_secretsmanager_secret.db_password.arn
+      DB_APP_USER   = var.db_app_user
     }
   }
 
